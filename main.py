@@ -4,7 +4,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from db import get_db
 
-app = FastAPI(title="DMA")
+app = FastAPI(title="DMA vanish")
 
 
 class UserRegister(BaseModel):
@@ -18,7 +18,6 @@ def hash_pw(password: str) -> str:
 
 
 def get_row(cur):
-    # превращает строку из базы в объект, чтобы писать поля через точку: row.price
     row = cur.fetchone()
     return SimpleNamespace(**row) if row else None
 
