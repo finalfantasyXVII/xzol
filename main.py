@@ -1,16 +1,16 @@
 import hashlib
 from types import SimpleNamespace
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from db import get_db
 
 app = FastAPI(title="DMA vanish")
 
 
 class UserRegister(BaseModel):
-    username: str
-    email: str
-    password: str
+    username: str = Field(min_length=1, max_length=50)
+    email: str = Field(min_length=1, max_length=120)
+    password: str = Field(min_length=1)
 
 
 def hash_pw(password: str) -> str:
@@ -112,6 +112,14 @@ def create_order(order: ZakazCreate):
     with get_db() as conn:
         with conn.cursor() as cur:
             cur.execute(
+                "SELECT balance FROM users WHERE id = %s FOR UPDATE",
+                (order.user_id,),
+            )
+            user_row = get_row(cur)
+            if not user_row:
+                raise HTTPException(status_code=404, detail="Пользователь не найден")
+
+            cur.execute(
                 "SELECT kolvo, price FROM opredelenii_tovar WHERE id = %s FOR UPDATE",
                 (order.opredelenii_tovar_id,),
             )
@@ -123,14 +131,6 @@ def create_order(order: ZakazCreate):
                 raise HTTPException(status_code=400, detail="Недостаточно товара на складе")
 
             total_price = tovar_var.price * order.kolvo
-
-            cur.execute(
-                "SELECT balance FROM users WHERE id = %s FOR UPDATE",
-                (order.user_id,),
-            )
-            user_row = get_row(cur)
-            if not user_row:
-                raise HTTPException(status_code=404, detail="Пользователь не найден")
 
             if user_row.balance < total_price:
                 raise HTTPException(status_code=400, detail="Недостаточно средств на балансе")
@@ -169,12 +169,12 @@ def create_order(order: ZakazCreate):
 class TovarCreate(BaseModel):
     user_id: int
     kategori_id: int | None = None
-    nazvanie: str
-    opisanie: str
-    variant_name: str
-    metka: str
-    price: int
-    kolvo: int
+    nazvanie: str = Field(min_length=1, max_length=80)
+    opisanie: str = Field(min_length=1, max_length=200)
+    variant_name: str = Field(min_length=1, max_length=80)
+    metka: str = Field(min_length=1, max_length=80)
+    price: int = Field(le=1_000_000_000)
+    kolvo: int = Field(le=1_000_000_000)
 
 @app.post("/tovars")
 def add_tovar(data: TovarCreate):
@@ -189,6 +189,11 @@ def add_tovar(data: TovarCreate):
                 raise HTTPException(status_code=404, detail="Пользователь не найден")
             if row.role != "admin":
                 raise HTTPException(status_code=403, detail="Только для админа")
+
+            if data.kategori_id is not None:
+                cur.execute("SELECT id FROM kategori WHERE id = %s", (data.kategori_id,))
+                if not cur.fetchone():
+                    raise HTTPException(status_code=400, detail="Такой категории нет")
 
             cur.execute(
                 """
@@ -215,10 +220,10 @@ def add_tovar(data: TovarCreate):
 
 class TovarEdit(BaseModel):
     user_id: int
-    nazvanie: str
-    opisanie: str
-    price: int
-    kolvo: int
+    nazvanie: str = Field(min_length=1, max_length=80)
+    opisanie: str = Field(min_length=1, max_length=200)
+    price: int = Field(le=1_000_000_000)
+    kolvo: int = Field(le=1_000_000_000)
 
 
 @app.put("/tovars/{tovar_id}")
@@ -289,10 +294,16 @@ def remove_tovar(tovar_id: int, user_id: int):
             if cur.fetchone():
                 raise HTTPException(status_code=400, detail="Нельзя удалить: этот товар уже есть в заказах")
 
-            cur.execute("DELETE FROM opredelenii_tovar WHERE tovar_id = %s", (tovar_id,))
+            cur.execute("DELETE FROM opredelenii_tovar WHERE tovar_id = %s RETURNING id", (tovar_id,))
+            udalennie = []
+            while row := get_row(cur):
+                udalennie.append(row.id)
             cur.execute("DELETE FROM tovars WHERE id = %s", (tovar_id,))
 
             conn.commit()
+
+    for spisok in korzina.values():
+        spisok[:] = [item for item in spisok if item.variant_id not in udalennie]
 
     return {"message": "Товар удалён", "tovar_id": tovar_id}
 
@@ -399,33 +410,42 @@ def kupit_iz_korziny(data: KorzinaKupit):
             if not user:
                 raise HTTPException(status_code=404, detail="Пользователь не найден")
 
-            cur.execute("INSERT INTO zakazi (user_id, symma_price, status) VALUES (%s, 0, 'oplatili') RETURNING id", (data.user_id,))
-            zakaz_id = get_row(cur).id
-            itogo = 0
+            # читаем корзину ещё раз: пока ждали, её мог купить другой запрос
+            items = korzina.get(data.user_id, [])
+            if not items:
+                raise HTTPException(status_code=400, detail="Корзина пуста")
 
-            for item in items:
+            # 1. сначала только проверяем остатки и считаем сумму
+            itogo = 0
+            for item in sorted(items, key=lambda i: i.variant_id):
                 cur.execute("SELECT price, kolvo FROM opredelenii_tovar WHERE id = %s FOR UPDATE", (item.variant_id,))
                 tovar = get_row(cur)
                 if not tovar or tovar.kolvo < item.kolvo:
                     raise HTTPException(status_code=400, detail="Недостаточно товара")
+                itogo += tovar.price * item.kolvo
 
-                summa = tovar.price * item.kolvo
-                itogo += summa
+            # 2. проверяем деньги
+            if user.balance < itogo:
+                raise HTTPException(status_code=400, detail="Не хватает денег")
 
+            # 3. только теперь меняем базу
+            cur.execute(
+                "INSERT INTO zakazi (user_id, symma_price, status) VALUES (%s, %s, 'oplatili') RETURNING id",
+                (data.user_id, itogo),
+            )
+            zakaz_id = get_row(cur).id
+
+            for item in items:
                 cur.execute("UPDATE opredelenii_tovar SET kolvo = kolvo - %s WHERE id = %s", (item.kolvo, item.variant_id))
                 cur.execute(
                     "INSERT INTO cho_v_zakaze (zakaz_id, opredelenii_tovar_id, kolvo_na_sklade) VALUES (%s, %s, %s)",
                     (zakaz_id, item.variant_id, item.kolvo),
                 )
 
-            if user.balance < itogo:
-                raise HTTPException(status_code=400, detail="Не хватает денег")
-
             cur.execute("UPDATE users SET balance = balance - %s WHERE id = %s", (itogo, data.user_id))
-            cur.execute("UPDATE zakazi SET symma_price = %s WHERE id = %s", (itogo, zakaz_id))
+            korzina[data.user_id] = []
             conn.commit()
 
-    korzina[data.user_id] = []
     return {"zakaz_id": zakaz_id, "itogo": itogo}
 
 @app.get("/kabinet/{user_id}")
@@ -461,3 +481,82 @@ def moi_pokupki(user_id: int):
         "user": user,
         "pokupki": pokupki,
     }
+
+
+class TiketCreate(BaseModel):
+    user_id: int
+    tema: str
+    soobshenie: str
+
+
+class TiketOtvet(BaseModel):
+    user_id: int
+    otvet: str
+
+
+@app.post("/tiketi")
+def sozdat_tiket(data: TiketCreate):
+    if not data.tema.strip() or not data.soobshenie.strip():
+        raise HTTPException(status_code=400, detail="Заполните тему и сообщение")
+    if len(data.tema) > 100:
+        raise HTTPException(status_code=400, detail="Тема длиннее 100 символов")
+
+    with get_db() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id FROM users WHERE id = %s", (data.user_id,))
+            if not cur.fetchone():
+                raise HTTPException(status_code=404, detail="Пользователь не найден")
+
+            cur.execute(
+                "INSERT INTO tiketi (user_id, tema, soobshenie) VALUES (%s, %s, %s) RETURNING id",
+                (data.user_id, data.tema, data.soobshenie),
+            )
+            tiket_id = get_row(cur).id
+            conn.commit()
+
+    return {"message": "Тикет создан", "tiket_id": tiket_id}
+
+
+@app.get("/tiketi/{user_id}")
+def moi_tiketi(user_id: int):
+    with get_db() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT role FROM users WHERE id = %s", (user_id,))
+            user = get_row(cur)
+            if not user:
+                raise HTTPException(status_code=404, detail="Пользователь не найден")
+
+            # админ видит все тикеты, обычный пользователь только свои
+            if user.role == "admin":
+                cur.execute("SELECT * FROM tiketi ORDER BY id DESC")
+            else:
+                cur.execute("SELECT * FROM tiketi WHERE user_id = %s ORDER BY id DESC", (user_id,))
+            tiketi = cur.fetchall()
+
+    return {"tiketi": tiketi}
+
+
+@app.post("/tiketi/{tiket_id}/otvet")
+def otvetit_na_tiket(tiket_id: int, data: TiketOtvet):
+    if not data.otvet.strip():
+        raise HTTPException(status_code=400, detail="Ответ пустой")
+
+    with get_db() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT role FROM users WHERE id = %s", (data.user_id,))
+            user = get_row(cur)
+            if not user:
+                raise HTTPException(status_code=404, detail="Пользователь не найден")
+            if user.role != "admin":
+                raise HTTPException(status_code=403, detail="Только для админа")
+
+            cur.execute(
+                "UPDATE tiketi SET otvet = %s, status = 'zakryt' WHERE id = %s RETURNING *",
+                (data.otvet, tiket_id),
+            )
+            tiket = cur.fetchone()
+            if not tiket:
+                raise HTTPException(status_code=404, detail="Тикет не найден")
+            conn.commit()
+
+    return {"message": "Ответ отправлен", "tiket": tiket}
