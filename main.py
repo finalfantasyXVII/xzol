@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 from db import get_db
 from pyJWT import create_access_token, get_current_user_id
 from xzol import router as xzol_router
+from datetime import date
 
 app = FastAPI(title="DMA vanish")
 
@@ -553,3 +554,40 @@ def otvetit_na_tiket(tiket_id: int, data: TiketOtvet, admin_id: int = Depends(ge
 
 
 app.include_router(xzol_router, dependencies=[Depends(get_current_user_id)])
+
+class Oplata(BaseModel):
+    nomer_karty: str = Field(min_length=16, max_length=16)
+    srok: str = Field(pattern=r"^\d{2}/\d{2}$")
+    cvv: str = Field(pattern=r"^\d{3}$")
+    summa: int = Field(gt=0, le=100000)
+
+
+@app.post("/oplata/popolnit")
+def popolnit_balans(data: Oplata, user_id: int = Depends(get_current_user_id)):
+    if not data.nomer_karty.isdigit():
+        raise HTTPException(status_code=400, detail="Номер карты должен состоять из цифр")
+
+    mesyac = int(data.srok[:2])
+    god = 2000 + int(data.srok[3:])
+    if mesyac < 1 or mesyac > 12:
+        raise HTTPException(status_code=400, detail="Неверный месяц в сроке действия")
+    segodnya = date.today()
+    if (god, mesyac) < (segodnya.year, segodnya.month):
+        raise HTTPException(status_code=400, detail="Срок действия карты истёк")
+
+    if data.nomer_karty == "1488148814881488":
+        raise HTTPException(status_code=402, detail="Карта отклонена банком")
+
+    with get_db() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "UPDATE users SET balance = balance + %s WHERE id = %s RETURNING balance",
+                (data.summa, user_id),
+            )
+            user = cur.fetchone()
+            if not user:
+                raise HTTPException(status_code=401, detail="Пользователь не найден")
+            conn.commit()
+
+    return {"ok": True, "balance": user["balance"]}
+
