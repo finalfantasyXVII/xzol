@@ -11,7 +11,7 @@ SECRET_KEY = os.getenv(
 ALGORITHM = "HS256"
 TOKEN_EXPIRE_HOURS = 2
 
-bearer_scheme = HTTPBearer()
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def create_access_token(user_id: int) -> str:
@@ -23,8 +23,13 @@ def create_access_token(user_id: int) -> str:
 
 
 def get_current_user_id(
-    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> int:
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Нужно войти в аккаунт",
+        )
     token = credentials.credentials
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
