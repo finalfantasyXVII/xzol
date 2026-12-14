@@ -1,13 +1,26 @@
 import hashlib
 from types import SimpleNamespace
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from db import get_db
 from pyJWT import create_access_token, get_current_user_id
 from xzol import router as xzol_router
-from datetime import date
 
 app = FastAPI(title="DMA vanish")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 class UserRegister(BaseModel):
@@ -60,9 +73,11 @@ def register(data: UserRegister):
 
     return {"message": "Аккаунт создан", "user": user}
 
+
 class UserLogin(BaseModel):
     login: str
     password: str
+
 
 @app.post("/login")
 def zahod(vhod: UserLogin):
@@ -74,9 +89,9 @@ def zahod(vhod: UserLogin):
                 """
                 SELECT id, username, email, role, balance
                 FROM users
-                WHERE username = %s AND password_hash = %s
+                WHERE (username = %s OR email = %s) AND password_hash = %s
                 """,
-                (vhod.login, hashed),
+                (vhod.login, vhod.login, hashed),
             )
             account = get_row(sql_cur)
 
@@ -107,6 +122,7 @@ def kto_ya(user_id: int = Depends(get_current_user_id)):
         raise HTTPException(status_code=401, detail="Пользователь не найден, войдите заново")
     return user
 
+
 @app.get("/tovars")
 def load_catalog():
     with get_db() as conn:
@@ -126,28 +142,23 @@ def load_catalog():
                 FROM tovars t
                 LEFT JOIN kategori k ON k.id = t.kategori_id
                 JOIN opredelenii_tovar ot ON ot.tovar_id = t.id
-                ORDER BY t.id, ot.id 
+                ORDER BY t.id, ot.id
                 """
             )
             rows = db_cursor.fetchall()
-        return {"items": rows}
+    return {"items": rows}
+
 
 class ZakazCreate(BaseModel):
     opredelenii_tovar_id: int
-    kolvo: int
+    kolvo: int = Field(gt=0)
 
 
 @app.post("/zakaz")
 def create_order(order: ZakazCreate, user_id: int = Depends(get_current_user_id)):
-    if order.kolvo <= 0:
-        raise HTTPException(status_code=400, detail="Количество должно быть больше 0")
-
     with get_db() as conn:
         with conn.cursor() as cur:
-            cur.execute(
-                "SELECT balance FROM users WHERE id = %s FOR UPDATE",
-                (user_id,),
-            )
+            cur.execute("SELECT balance FROM users WHERE id = %s FOR UPDATE", (user_id,))
             user_row = get_row(cur)
             if not user_row:
                 raise HTTPException(status_code=404, detail="Пользователь не найден")
@@ -164,7 +175,6 @@ def create_order(order: ZakazCreate, user_id: int = Depends(get_current_user_id)
                 raise HTTPException(status_code=400, detail="Недостаточно товара на складе")
 
             total_price = tovar_var.price * order.kolvo
-
             if user_row.balance < total_price:
                 raise HTTPException(status_code=400, detail="Недостаточно средств на балансе")
 
@@ -199,20 +209,19 @@ def create_order(order: ZakazCreate, user_id: int = Depends(get_current_user_id)
 
     return {"message": "Заказ успешно создан", "order_id": order_id}
 
+
 class TovarCreate(BaseModel):
     kategori_id: int | None = None
     nazvanie: str = Field(min_length=1, max_length=80)
     opisanie: str = Field(min_length=1, max_length=200)
     variant_name: str = Field(min_length=1, max_length=80)
     metka: str = Field(min_length=1, max_length=80)
-    price: int = Field(le=1_000_000_000)
-    kolvo: int = Field(le=1_000_000_000)
+    price: int = Field(gt=0, le=1_000_000_000)
+    kolvo: int = Field(ge=0, le=1_000_000_000)
+
 
 @app.post("/tovars")
 def add_tovar(data: TovarCreate, admin_id: int = Depends(get_admin_id)):
-    if data.price <= 0 or data.kolvo < 0:
-        raise HTTPException(status_code=400, detail="Некорректная цена или количество")
-
     with get_db() as conn:
         with conn.cursor() as cur:
             if data.kategori_id is not None:
@@ -243,18 +252,17 @@ def add_tovar(data: TovarCreate, admin_id: int = Depends(get_admin_id)):
 
     return {"ok": True, "tovar_id": tovar_id, "variant_id": variant_id}
 
+
 class TovarEdit(BaseModel):
+    variant_id: int | None = None
     nazvanie: str = Field(min_length=1, max_length=80)
     opisanie: str = Field(min_length=1, max_length=200)
-    price: int = Field(le=1_000_000_000)
-    kolvo: int = Field(le=1_000_000_000)
+    price: int = Field(gt=0, le=1_000_000_000)
+    kolvo: int = Field(ge=0, le=1_000_000_000)
 
 
 @app.put("/tovars/{tovar_id}")
 def edit_tovar(tovar_id: int, data: TovarEdit, admin_id: int = Depends(get_admin_id)):
-    if data.price <= 0 or data.kolvo < 0:
-        raise HTTPException(status_code=400, detail="Некорректная цена или количество")
-
     with get_db() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -270,20 +278,36 @@ def edit_tovar(tovar_id: int, data: TovarEdit, admin_id: int = Depends(get_admin
             if not tovar:
                 raise HTTPException(status_code=404, detail="Товар не найден")
 
-            cur.execute(
-                """
-                UPDATE opredelenii_tovar
-                SET price = %s, kolvo = %s
-                WHERE tovar_id = %s
-                RETURNING id, tovar_id, name, metka, price, kolvo
-                """,
-                (data.price, data.kolvo, tovar_id),
-            )
-            variant = cur.fetchone()
+            if data.variant_id is not None:
+                cur.execute(
+                    """
+                    UPDATE opredelenii_tovar
+                    SET price = %s, kolvo = %s
+                    WHERE id = %s AND tovar_id = %s
+                    RETURNING id, tovar_id, name, metka, price, kolvo
+                    """,
+                    (data.price, data.kolvo, data.variant_id, tovar_id),
+                )
+                updated_variant = cur.fetchone()
+                if not updated_variant:
+                    raise HTTPException(status_code=404, detail="Вариант товара не найден")
+                variants = [updated_variant]
+            else:
+                cur.execute(
+                    """
+                    UPDATE opredelenii_tovar
+                    SET price = %s, kolvo = %s
+                    WHERE tovar_id = %s
+                    RETURNING id, tovar_id, name, metka, price, kolvo
+                    """,
+                    (data.price, data.kolvo, tovar_id),
+                )
+                variants = cur.fetchall()
 
             conn.commit()
 
-    return {"message": "Товар обновлён", "tovar": tovar, "variant": variant}
+    return {"message": "Товар обновлён", "tovar": tovar, "variants": variants}
+
 
 @app.delete("/tovars/{tovar_id}")
 def remove_tovar(tovar_id: int, admin_id: int = Depends(get_admin_id)):
@@ -304,37 +328,20 @@ def remove_tovar(tovar_id: int, admin_id: int = Depends(get_admin_id)):
             if cur.fetchone():
                 raise HTTPException(status_code=400, detail="Нельзя удалить: этот товар уже есть в заказах")
 
-            cur.execute("DELETE FROM opredelenii_tovar WHERE tovar_id = %s RETURNING id", (tovar_id,))
-            udalennie = []
-            while row := get_row(cur):
-                udalennie.append(row.id)
+            cur.execute("DELETE FROM opredelenii_tovar WHERE tovar_id = %s", (tovar_id,))
             cur.execute("DELETE FROM tovars WHERE id = %s", (tovar_id,))
-
             conn.commit()
 
-    for spisok in korzina.values():
-        spisok[:] = [item for item in spisok if item.variant_id not in udalennie]
-
     return {"message": "Товар удалён", "tovar_id": tovar_id}
-
-class Poziciya(BaseModel):
-    variant_id: int
-    kolvo: int
-
-
-korzina: dict[int, list[Poziciya]] = {}
 
 
 class KorzinaItem(BaseModel):
     variant_id: int
-    kolvo: int
+    kolvo: int = Field(gt=0)
 
 
 @app.post("/korzina/dobavit")
 def dobavit_v_korzinu(data: KorzinaItem, user_id: int = Depends(get_current_user_id)):
-    if data.kolvo <= 0:
-        raise HTTPException(status_code=400, detail="Количество должно быть больше 0")
-
     with get_db() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT id FROM users WHERE id = %s", (user_id,))
@@ -348,66 +355,90 @@ def dobavit_v_korzinu(data: KorzinaItem, user_id: int = Depends(get_current_user
             variant = get_row(cur)
             if not variant:
                 raise HTTPException(status_code=404, detail="Вариант товара не найден")
-            v_korzine = sum(
-                i.kolvo for i in korzina.get(user_id, []) if i.variant_id == data.variant_id
+
+            cur.execute(
+                """
+                SELECT kolvo AS v_korzine
+                FROM korzina
+                WHERE user_id = %s AND opredelenii_tovar_id = %s
+                """,
+                (user_id, data.variant_id),
             )
+            existing = get_row(cur)
+            v_korzine = existing.v_korzine if existing else 0
+
             if variant.kolvo < data.kolvo + v_korzine:
                 raise HTTPException(status_code=400, detail="Недостаточно товара на складе")
 
-    spisok = korzina.setdefault(user_id, [])
-    for item in spisok:
-        if item.variant_id == data.variant_id:
-            item.kolvo += data.kolvo
-            return {"message": "Количество обновлено", "korzina": spisok}
+            cur.execute(
+                """
+                INSERT INTO korzina (user_id, opredelenii_tovar_id, kolvo)
+                VALUES (%s, %s, %s)
+                ON CONFLICT (user_id, opredelenii_tovar_id)
+                DO UPDATE SET kolvo = korzina.kolvo + EXCLUDED.kolvo
+                RETURNING id, opredelenii_tovar_id AS variant_id, kolvo
+                """,
+                (user_id, data.variant_id, data.kolvo),
+            )
+            saved = cur.fetchone()
+            conn.commit()
 
-    spisok.append(Poziciya(variant_id=data.variant_id, kolvo=data.kolvo))
-    return {"message": "Добавлено в корзину", "korzina": spisok}
+    return {"message": "Корзина обновлена", "item": saved}
+
+
+@app.delete("/korzina/{variant_id}")
+def udalit_iz_korziny(variant_id: int, user_id: int = Depends(get_current_user_id)):
+    with get_db() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                DELETE FROM korzina
+                WHERE user_id = %s AND opredelenii_tovar_id = %s
+                RETURNING id
+                """,
+                (user_id, variant_id),
+            )
+            deleted = cur.fetchone()
+            if not deleted:
+                raise HTTPException(status_code=404, detail="Позиция в корзине не найдена")
+            conn.commit()
+
+    return {"message": "Позиция удалена из корзины", "variant_id": variant_id}
+
 
 @app.get("/korzina")
 def smotret_korzinu(user_id: int = Depends(get_current_user_id)):
-    tovary_v_korzine = []
-    itogo = 0
-
     with get_db() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT id FROM users WHERE id = %s", (user_id,))
             if not cur.fetchone():
                 raise HTTPException(status_code=404, detail="Пользователь не найден")
 
-            for item in korzina.get(user_id, []):
-                cur.execute(
-                    """
-                    SELECT ot.id AS variant_id, t.nazvanie,
-                           ot.name AS variant_name, ot.price
-                    FROM opredelenii_tovar ot
-                    JOIN tovars t ON t.id = ot.tovar_id
-                    WHERE ot.id = %s
-                    """,
-                    (item.variant_id,),
-                )
-                row = get_row(cur)
-                if row:
-                    summa_pozicii = row.price * item.kolvo
-                    itogo += summa_pozicii
-                    tovary_v_korzine.append(
-                        {
-                            "variant_id": row.variant_id,
-                            "nazvanie": row.nazvanie,
-                            "variant_name": row.variant_name,
-                            "price": row.price,
-                            "kolvo": item.kolvo,
-                            "summa": summa_pozicii,
-                        }
-                    )
+            cur.execute(
+                """
+                SELECT
+                    ot.id AS variant_id,
+                    t.nazvanie,
+                    ot.name AS variant_name,
+                    ot.price,
+                    k.kolvo,
+                    (ot.price * k.kolvo) AS summa
+                FROM korzina k
+                JOIN opredelenii_tovar ot ON ot.id = k.opredelenii_tovar_id
+                JOIN tovars t ON t.id = ot.tovar_id
+                WHERE k.user_id = %s
+                ORDER BY k.id
+                """,
+                (user_id,),
+            )
+            rows = cur.fetchall()
 
-    return {"items": tovary_v_korzine, "itogo": itogo}
+    itogo = sum(r["summa"] for r in rows)
+    return {"items": rows, "itogo": itogo}
+
 
 @app.post("/korzina/kupit")
 def kupit_iz_korziny(user_id: int = Depends(get_current_user_id)):
-    items = korzina.get(user_id, [])
-    if not items:
-        raise HTTPException(status_code=400, detail="Корзина пуста")
-
     with get_db() as conn:
         with conn.cursor() as cur:
             cur.execute("SELECT balance FROM users WHERE id = %s FOR UPDATE", (user_id,))
@@ -415,39 +446,65 @@ def kupit_iz_korziny(user_id: int = Depends(get_current_user_id)):
             if not user:
                 raise HTTPException(status_code=404, detail="Пользователь не найден")
 
-            items = korzina.get(user_id, [])
+            cur.execute(
+                """
+                SELECT k.opredelenii_tovar_id AS variant_id, k.kolvo
+                FROM korzina k
+                WHERE k.user_id = %s
+                ORDER BY k.opredelenii_tovar_id
+                """,
+                (user_id,),
+            )
+            items = cur.fetchall()
             if not items:
                 raise HTTPException(status_code=400, detail="Корзина пуста")
 
             itogo = 0
-            for item in sorted(items, key=lambda i: i.variant_id):
-                cur.execute("SELECT price, kolvo FROM opredelenii_tovar WHERE id = %s FOR UPDATE", (item.variant_id,))
+            for item in items:
+                cur.execute(
+                    "SELECT price, kolvo FROM opredelenii_tovar WHERE id = %s FOR UPDATE",
+                    (item["variant_id"],),
+                )
                 tovar = get_row(cur)
-                if not tovar or tovar.kolvo < item.kolvo:
+                if not tovar or tovar.kolvo < item["kolvo"]:
                     raise HTTPException(status_code=400, detail="Недостаточно товара")
-                itogo += tovar.price * item.kolvo
+                itogo += tovar.price * item["kolvo"]
 
             if user.balance < itogo:
                 raise HTTPException(status_code=400, detail="Не хватает денег")
 
             cur.execute(
-                "INSERT INTO zakazi (user_id, symma_price, status) VALUES (%s, %s, 'oplatili') RETURNING id",
+                """
+                INSERT INTO zakazi (user_id, symma_price, status)
+                VALUES (%s, %s, 'oplatili')
+                RETURNING id
+                """,
                 (user_id, itogo),
             )
             zakaz_id = get_row(cur).id
 
             for item in items:
-                cur.execute("UPDATE opredelenii_tovar SET kolvo = kolvo - %s WHERE id = %s", (item.kolvo, item.variant_id))
                 cur.execute(
-                    "INSERT INTO cho_v_zakaze (zakaz_id, opredelenii_tovar_id, kolvo_na_sklade) VALUES (%s, %s, %s)",
-                    (zakaz_id, item.variant_id, item.kolvo),
+                    "UPDATE opredelenii_tovar SET kolvo = kolvo - %s WHERE id = %s",
+                    (item["kolvo"], item["variant_id"]),
+                )
+                cur.execute(
+                    """
+                    INSERT INTO cho_v_zakaze (zakaz_id, opredelenii_tovar_id, kolvo_na_sklade)
+                    VALUES (%s, %s, %s)
+                    """,
+                    (zakaz_id, item["variant_id"], item["kolvo"]),
                 )
 
-            cur.execute("UPDATE users SET balance = balance - %s WHERE id = %s", (itogo, user_id))
-            korzina[user_id] = []
+            cur.execute(
+                "UPDATE users SET balance = balance - %s WHERE id = %s",
+                (itogo, user_id),
+            )
+            cur.execute("DELETE FROM korzina WHERE user_id = %s", (user_id,))
             conn.commit()
 
     return {"zakaz_id": zakaz_id, "itogo": itogo}
+
 
 @app.get("/kabinet")
 def moi_pokupki(user_id: int = Depends(get_current_user_id)):
@@ -555,6 +612,7 @@ def otvetit_na_tiket(tiket_id: int, data: TiketOtvet, admin_id: int = Depends(ge
 
 app.include_router(xzol_router, dependencies=[Depends(get_current_user_id)])
 
+
 class Oplata(BaseModel):
     nomer_karty: str = Field(min_length=16, max_length=16)
     srok: str = Field(pattern=r"^\d{2}/\d{2}$")
@@ -568,12 +626,8 @@ def popolnit_balans(data: Oplata, user_id: int = Depends(get_current_user_id)):
         raise HTTPException(status_code=400, detail="Номер карты должен состоять из цифр")
 
     mesyac = int(data.srok[:2])
-    god = 2000 + int(data.srok[3:])
     if mesyac < 1 or mesyac > 12:
         raise HTTPException(status_code=400, detail="Неверный месяц в сроке действия")
-    segodnya = date.today()
-    if (god, mesyac) < (segodnya.year, segodnya.month):
-        raise HTTPException(status_code=400, detail="Срок действия карты истёк")
 
     if data.nomer_karty == "1488148814881488":
         raise HTTPException(status_code=402, detail="Карта отклонена банком")
@@ -590,4 +644,3 @@ def popolnit_balans(data: Oplata, user_id: int = Depends(get_current_user_id)):
             conn.commit()
 
     return {"ok": True, "balance": user["balance"]}
-
