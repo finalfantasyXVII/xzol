@@ -1,0 +1,1082 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DMA PACK — Аппаратные решения и прошивки</title>
+  <style>
+    :root {
+      --bg: #05070b;
+      --bg-2: #090d16;
+      --surface: #0d1320;
+      --surface-2: #121a2b;
+      --line: rgba(255, 255, 255, 0.08);
+      --line-blue: rgba(59, 130, 246, 0.55);
+      --line-cyan: rgba(56, 189, 248, 0.42);
+      --ink: #f8fafc;
+      --ink-dim: #94a3b8;
+      --blue-1: #2563eb;
+      --blue-2: #3b82f6;
+      --cyan: #38bdf8;
+      --glow-blue: rgba(37, 99, 235, 0.30);
+      --glow-cyan: rgba(56, 189, 248, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 75% 46% at 50% -5%, var(--glow-blue), transparent 72%),
+        radial-gradient(circle at 86% 20%, var(--glow-cyan), transparent 42%),
+        radial-gradient(circle at 14% 65%, rgba(37, 99, 235, 0.14), transparent 46%);
+      color: var(--ink);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button, input { font: inherit; }
+
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 22px;
+    }
+
+    /* Blue Icon Boxes */
+    .icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.25), rgba(56, 189, 248, 0.14));
+      border: 1px solid var(--line-blue);
+      color: #60a5fa;
+      box-shadow: 0 0 20px rgba(37, 99, 235, 0.25);
+      flex-shrink: 0;
+    }
+    .icon-box svg, .btn svg, .logo svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Header */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(5, 7, 11, 0.82);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav-box {
+      height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: 0.06em;
+    }
+    .logo-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, var(--blue-1), var(--cyan));
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(59, 130, 246, 0.45);
+    }
+    .nav-menu {
+      display: flex;
+      gap: 26px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-dim);
+    }
+    .nav-menu a:hover { color: #93c5fd; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, #141c2e, #0e1422);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .btn:hover {
+      border-color: var(--line-blue);
+      transform: translateY(-1px);
+    }
+    .btn svg { color: #60a5fa; width: 17px; height: 17px; }
+    .btn-blue {
+      background: linear-gradient(135deg, var(--blue-1), var(--blue-2));
+      border-color: rgba(147, 197, 253, 0.35);
+      box-shadow: 0 0 26px rgba(37, 99, 235, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    .btn-blue svg { color: #ffffff; }
+    .btn-blue:hover {
+      box-shadow: 0 0 34px rgba(59, 130, 246, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .btn-sm { padding: 8px 13px; font-size: 13px; border-radius: 9px; }
+    .btn-exit {
+      border-color: rgba(248, 113, 113, 0.35);
+      background: rgba(127, 29, 29, 0.22);
+      color: #fecaca;
+    }
+    .btn-exit svg { color: #fca5a5; }
+
+    /* Hero */
+    .hero {
+      padding: 84px 0 58px;
+      text-align: center;
+    }
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #dbeafe;
+      background: rgba(37, 99, 235, 0.18);
+      border: 1px solid var(--line-blue);
+      box-shadow: 0 0 24px rgba(37, 99, 235, 0.24);
+      margin-bottom: 22px;
+    }
+    .kicker svg { width: 16px; height: 16px; stroke: #60a5fa; fill: none; stroke-width: 2; }
+    .hero h1 {
+      font-size: clamp(36px, 5.2vw, 60px);
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      max-width: 860px;
+      margin: 0 auto 20px;
+    }
+    .title-grad {
+      background: linear-gradient(90deg, #ffffff 12%, #93c5fd 52%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      max-width: 630px;
+      margin: 0 auto 30px;
+      color: var(--ink-dim);
+      font-size: 16px;
+    }
+    .hero-btns {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 52px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+    .kpi {
+      background: linear-gradient(180deg, rgba(18, 26, 43, 0.92), rgba(9, 13, 22, 0.96));
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px 18px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .kpi-num {
+      font-size: 30px;
+      font-weight: 900;
+      background: linear-gradient(180deg, #ffffff, #93c5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .kpi-txt { font-size: 13px; color: var(--ink-dim); margin-top: 5px; }
+
+    /* Sections */
+    .sec { padding: 56px 0; }
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 26px;
+    }
+    .sec-title { font-size: 30px; font-weight: 800; letter-spacing: -0.015em; }
+    .sec-sub { color: var(--ink-dim); font-size: 14px; margin-top: 5px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 16px; }
+
+    .panel {
+      position: relative;
+      background: linear-gradient(165deg, rgba(19, 27, 45, 0.96), rgba(10, 14, 24, 0.98));
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .panel:hover {
+      transform: translateY(-4px);
+      border-color: var(--line-blue);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.62), 0 0 28px rgba(37, 99, 235, 0.22);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #bfdbfe;
+      background: rgba(37, 99, 235, 0.20);
+      border: 1px solid rgba(96, 165, 250, 0.38);
+    }
+    .tag-cyan {
+      color: #bae6fd;
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--line-cyan);
+    }
+
+    .panel h3 { font-size: 20px; font-weight: 700; margin-top: 12px; }
+    .panel p { color: var(--ink-dim); font-size: 14px; margin-top: 7px; }
+
+    .pills { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
+    .pill-item {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #dbeafe;
+      background: rgba(37, 99, 235, 0.12);
+      border: 1px solid rgba(96, 165, 250, 0.22);
+    }
+
+    .panel-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+    .cost { font-size: 18px; font-weight: 800; color: #ffffff; }
+
+    .spotlight {
+      border-radius: 20px;
+      padding: 28px;
+      border: 1px solid var(--line-blue);
+      background:
+        radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.16), transparent 45%),
+        linear-gradient(135deg, rgba(37, 99, 235, 0.24), rgba(10, 14, 24, 0.97) 62%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      box-shadow: 0 0 34px rgba(37, 99, 235, 0.18);
+    }
+
+    /* FAQ */
+    .faq { display: flex; flex-direction: column; gap: 11px; }
+    .faq-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .faq-trigger {
+      width: 100%;
+      padding: 18px 22px;
+      background: none;
+      border: none;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      text-align: left;
+    }
+    .faq-trigger span { color: #60a5fa; font-weight: 800; }
+    .faq-content {
+      display: none;
+      padding: 0 22px 18px;
+      color: var(--ink-dim);
+      font-size: 14px;
+    }
+    .faq-card.open { border-color: var(--line-blue); }
+    .faq-card.open .faq-content { display: block; }
+
+    /* Modal & Drawer */
+    .backdrop, .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.76);
+      backdrop-filter: blur(8px);
+      display: none;
+      z-index: 70;
+      padding: 16px;
+    }
+    .backdrop.open { display: flex; align-items: center; justify-content: center; }
+    .drawer-backdrop.open { display: flex; justify-content: flex-end; padding: 0; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 420px;
+      background: var(--bg-2);
+      border: 1px solid var(--line-blue);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 0 40px rgba(37, 99, 235, 0.28);
+    }
+    .drawer-box {
+      width: 100%;
+      max-width: 420px;
+      height: 100%;
+      background: var(--bg-2);
+      border-left: 1px solid var(--line);
+      padding: 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .flex-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .tabs { display: flex; gap: 8px; margin: 14px 0; }
+    .tab-btn {
+      flex: 1;
+      padding: 9px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-dim);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      color: #fff;
+      border-color: var(--line-blue);
+      background: rgba(37, 99, 235, 0.24);
+    }
+    .input-wrap { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .input-wrap label { font-size: 13px; color: var(--ink-dim); }
+    .input-wrap input {
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #06080f;
+      color: var(--ink);
+    }
+    .input-wrap input:focus { outline: none; border-color: var(--line-blue); }
+
+    .cart-row {
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .notice {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 90;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: #0f172a;
+      border: 1px solid var(--line-blue);
+      color: var(--ink);
+      font-size: 13px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      display: none;
+    }
+    .notice.show { display: block; }
+
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 28px 0 40px;
+      margin-top: 44px;
+      color: var(--ink-dim);
+      font-size: 13px;
+    }
+
+    @media (max-width: 840px) {
+      .nav-menu { display: none; }
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="nav">
+    <div class="wrap nav-box">
+      <a href="#" class="logo">
+        <span class="logo-icon">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg>
+        </span>
+        <span>DMA PACK</span>
+      </a>
+
+      <nav class="nav-menu">
+        <a href="#advantages">Преимущества</a>
+        <a href="#products">Наши продукты</a>
+        <a href="#about">О нас</a>
+        <a href="#faq">FAQ</a>
+        <a href="#firmwares">Прошивки DMA</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="btn btn-sm" type="button" onclick="openDrawer()">
+          <svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
+          <span>Корзина <span id="cart-badge">(0)</span></span>
+        </button>
+
+        <div id="auth-guest" style="display:flex; gap:8px;">
+          <button class="btn btn-sm" type="button" onclick="openAuth('login')">
+            <svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            <span>Войти</span>
+          </button>
+          <button class="btn btn-blue btn-sm" type="button" onclick="openAuth('register')">Создать</button>
+        </div>
+
+        <div id="auth-user" style="display:none; align-items:center; gap:8px;">
+          <button class="btn btn-sm" type="button" onclick="openDrawer()" id="user-badge">
+            <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span id="user-badge-text">Аккаунт</span>
+          </button>
+          <button class="btn btn-exit btn-sm" type="button" onclick="logout()">
+            <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Выйти</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="wrap">
+      <div class="kicker">
+        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Аппаратная защита • Стабильность и обновления</span>
+      </div>
+      <h1>Лучший комплект <span class="title-grad">DMA</span></h1>
+      <p>Приобретайте полный комплект для DMA-сетапа, прошивки и решения с личным кабинетом, балансом и корзиной в базе данных.</p>
+      <div class="hero-btns">
+        <a href="#products" class="btn btn-blue">
+          <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>Приобрести</span>
+        </a>
+        <a href="#firmwares" class="btn">
+          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg>
+          <span>Прошивки DMA</span>
+        </a>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-num">1498</div>
+          <div class="kpi-txt">Продано комплектов</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-num">29</div>
+          <div class="kpi-txt">Обновлений</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-num">2024</div>
+          <div class="kpi-txt">Работаем с</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="advantages" class="sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title">Преимущества</h2>
+          <p class="sec-sub">Безопасность, стабильность и актуальные решения для работы с DMA</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <div>
+            <div class="card-top">
+              <span class="tag">Безопасность</span>
+              <span class="icon-box">
+                <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+              </span>
+            </div>
+            <h3>Защита и контроль риска</h3>
+            <p>Актуальные решения с фокусом на стабильность, плавную работу и гибкую настройку под сетап.</p>
+            <div class="pills">
+              <span class="pill-item">Players ESP</span>
+              <span class="pill-item">Safe aim</span>
+              <span class="pill-item">Safe mode</span>
+              <span class="pill-item">Bypass OBS</span>
+              <span class="pill-item">Silent aimbot</span>
+              <span class="pill-item">Custom scripts</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div>
+            <div class="card-top">
+              <span class="tag tag-cyan">Стабильность</span>
+              <span class="icon-box">
+                <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              </span>
+            </div>
+            <h3>Постоянные обновления</h3>
+            <p>Регулярные обновления прошивок и своевременная поддержка актуальных конфигураций DMA и Fuser.</p>
+            <div class="pills">
+              <span class="pill-item">DMA + FUSER</span>
+              <span class="pill-item">mPC</span>
+              <span class="pill-item">Онлайн-установка</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="products" class="sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title">Популярные продукты</h2>
+          <p class="sec-sub">Комплекты и товары из каталога вашего сервера</p>
+        </div>
+        <button class="btn btn-sm" type="button" onclick="loadCatalog()">Обновить</button>
+      </div>
+
+      <div id="products-grid" class="grid-3">
+        <div class="panel"><p>Загрузка продуктов...</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="about" class="sec">
+    <div class="wrap grid-2">
+      <div class="spotlight">
+        <div>
+          <div class="card-top">
+            <span class="tag">Личный кабинет</span>
+            <span class="icon-box">
+              <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </span>
+          </div>
+          <h3 style="font-size:23px; margin-top:12px;">Перейти в личный кабинет</h3>
+          <p style="color:var(--ink-dim); margin-top:6px;">Проверяйте баланс, управляйте корзиной и оформляйте заказы в один клик.</p>
+        </div>
+        <div>
+          <button class="btn btn-blue" type="button" onclick="openDrawer()">Перейти в личный кабинет</button>
+        </div>
+      </div>
+
+      <div class="spotlight">
+        <div>
+          <div class="card-top">
+            <span class="tag tag-cyan">DMA Набор</span>
+            <span class="icon-box">
+              <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            </span>
+          </div>
+          <h3 style="font-size:23px; margin-top:12px;">Уникальный DMA набор</h3>
+          <p style="color:var(--ink-dim); margin-top:6px;">Подберите готовый комплект или прошивку под нужную платформу и античит.</p>
+        </div>
+        <div>
+          <a href="#firmwares" class="btn">Приобрести DMA комплект</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="firmwares" class="sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title">Прошивки DMA</h2>
+          <p class="sec-sub">Выбор конфигурации и прошивки под платформу</p>
+        </div>
+      </div>
+
+      <div id="firmwares-grid" class="grid-4">
+        <div class="panel"><p>Загрузка прошивок...</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title">Часто задаваемые вопросы</h2>
+          <p class="sec-sub">Ответы на частые вопросы о DMA, корзине и аккаунте</p>
+        </div>
+      </div>
+
+      <div class="faq">
+        <div class="faq-card">
+          <button class="faq-trigger" type="button" onclick="toggleFaq(this)">Что такое DMA?<span>+</span></button>
+          <div class="faq-content">Аппаратный доступ к памяти через отдельную плату и второй ПК/мини-ПК без нагрузки на основной клиент.</div>
+        </div>
+        <div class="faq-card">
+          <button class="faq-trigger" type="button" onclick="toggleFaq(this)">Как оформить заказ и проверить баланс?<span>+</span></button>
+          <div class="faq-content">Войдите в аккаунт, добавьте нужную позицию в корзину и откройте боковую панель «Корзина».</div>
+        </div>
+        <div class="faq-card">
+          <button class="faq-trigger" type="button" onclick="toggleFaq(this)">Как выйти из аккаунта?<span>+</span></button>
+          <div class="faq-content">Нажмите кнопку «Выйти» в шапке — токен удалится, а сессия на сервере завершится.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap flex-row" style="flex-wrap:wrap;">
+      <span>DMA © 2022 - 2026</span>
+      <span>FastAPI + PostgreSQL (`dma`)</span>
+    </div>
+  </footer>
+
+  <!-- Auth Modal -->
+  <div id="auth-backdrop" class="backdrop" onclick="if(event.target===this) closeAuth()">
+    <div class="modal-box">
+      <div class="flex-row">
+        <strong id="auth-title">Вход</strong>
+        <button class="btn btn-sm" type="button" onclick="closeAuth()">✕</button>
+      </div>
+
+      <div class="tabs">
+        <button id="tab-login" class="tab-btn active" type="button" onclick="switchTab('login')">Войти</button>
+        <button id="tab-reg" class="tab-btn" type="button" onclick="switchTab('register')">Создать</button>
+      </div>
+
+      <form id="form-login" onsubmit="submitLogin(event)">
+        <div class="input-wrap">
+          <label>Логин или email</label>
+          <input id="in-login" type="text" required placeholder="login или email" />
+        </div>
+        <div class="input-wrap">
+          <label>Пароль</label>
+          <input id="in-pass" type="password" required placeholder="••••••••" />
+        </div>
+        <button class="btn btn-blue" style="width:100%;" type="submit">Войти</button>
+      </form>
+
+      <form id="form-reg" style="display:none;" onsubmit="submitRegister(event)">
+        <div class="input-wrap">
+          <label>Username</label>
+          <input id="reg-user" type="text" required placeholder="username" />
+        </div>
+        <div class="input-wrap">
+          <label>Email</label>
+          <input id="reg-email" type="email" required placeholder="user@example.com" />
+        </div>
+        <div class="input-wrap">
+          <label>Пароль</label>
+          <input id="reg-pass" type="password" required placeholder="••••••••" />
+        </div>
+        <button class="btn btn-blue" style="width:100%;" type="submit">Создать аккаунт</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop" onclick="if(event.target===this) closeDrawer()">
+    <aside class="drawer-box">
+      <div class="flex-row">
+        <strong>Кабинет и корзина</strong>
+        <button class="btn btn-sm" type="button" onclick="closeDrawer()">✕</button>
+      </div>
+
+      <div id="drawer-profile" class="panel" style="padding:16px;">
+        <p style="font-size:13px;">Войдите, чтобы увидеть профиль и баланс.</p>
+      </div>
+
+      <div>
+        <div class="flex-row" style="margin-bottom:10px;">
+          <strong>Корзина</strong>
+          <button class="btn btn-sm" type="button" onclick="loadCart()">Обновить</button>
+        </div>
+        <div id="cart-items" style="display:flex; flex-direction:column; gap:8px;">
+          <p style="color:var(--ink-dim); font-size:13px;">Корзина пуста</p>
+        </div>
+        <button class="btn btn-blue" style="width:100%; margin-top:12px;" type="button" onclick="checkout()">
+          Оформить заказ
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <div id="notice" class="notice"></div>
+
+  <script>
+    const API = "http://127.0.0.1:8000";
+    const TOKEN_KEY = "dma_token";
+
+    const CHIP_ICON = `<span class="icon-box"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg></span>`;
+
+    const getToken = () => localStorage.getItem(TOKEN_KEY);
+    const setToken = (t) => t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY);
+
+    function notify(msg) {
+      const el = document.getElementById("notice");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    function toggleFaq(btn) {
+      const card = btn.parentElement;
+      card.classList.toggle("open");
+      btn.querySelector("span").textContent = card.classList.contains("open") ? "−" : "+";
+    }
+
+    function openAuth(mode = "login") {
+      switchTab(mode);
+      document.getElementById("auth-backdrop").classList.add("open");
+    }
+    function closeAuth() {
+      document.getElementById("auth-backdrop").classList.remove("open");
+    }
+    function switchTab(mode) {
+      const login = mode === "login";
+      document.getElementById("tab-login").classList.toggle("active", login);
+      document.getElementById("tab-reg").classList.toggle("active", !login);
+      document.getElementById("form-login").style.display = login ? "block" : "none";
+      document.getElementById("form-reg").style.display = login ? "none" : "block";
+      document.getElementById("auth-title").textContent = login ? "Вход" : "Создание аккаунта";
+    }
+
+    function openDrawer() {
+      document.getElementById("drawer-backdrop").classList.add("open");
+      if (getToken()) loadCart();
+    }
+    function closeDrawer() {
+      document.getElementById("drawer-backdrop").classList.remove("open");
+    }
+
+    async function api(path, opts = {}) {
+      const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+      const token = getToken();
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      const res = await fetch(`${API}${path}`, { ...opts, headers });
+      const raw = await res.text();
+      let data = {};
+      try { data = raw ? JSON.parse(raw) : {}; } catch { data = { raw }; }
+
+      if (res.status === 401) {
+        setToken(null);
+        renderUser(null);
+      }
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function renderUser(user) {
+      const guest = document.getElementById("auth-guest");
+      const logged = document.getElementById("auth-user");
+      const badgeTxt = document.getElementById("user-badge-text");
+      const box = document.getElementById("drawer-profile");
+
+      if (user) {
+        guest.style.display = "none";
+        logged.style.display = "flex";
+        const name = user.username || `ID ${user.id}`;
+        const bal = user.balance ?? 0;
+        badgeTxt.textContent = `${name} · ${bal}`;
+        box.innerHTML = `<strong>${name}</strong><p>Роль: ${user.role || "user"} · Баланс: ${bal}</p>`;
+      } else {
+        guest.style.display = "flex";
+        logged.style.display = "none";
+        box.innerHTML = `<p style="font-size:13px;">Войдите, чтобы увидеть профиль и баланс.</p>`;
+      }
+    }
+
+    async function fetchMe() {
+      if (!getToken()) return renderUser(null);
+      try {
+        const res = await api("/me");
+        renderUser(res.account || res.user || res);
+      } catch {
+        renderUser(null);
+      }
+    }
+
+    async function submitLogin(e) {
+      e.preventDefault();
+      try {
+        const data = await api("/login", {
+          method: "POST",
+          body: JSON.stringify({
+            login: document.getElementById("in-login").value.trim(),
+            password: document.getElementById("in-pass").value
+          })
+        });
+        setToken(data.access_token);
+        renderUser(data.account || null);
+        await fetchMe();
+        await loadCart();
+        closeAuth();
+        notify("Вход выполнен");
+      } catch (err) {
+        notify(err.message);
+      }
+    }
+
+    async function submitRegister(e) {
+      e.preventDefault();
+      try {
+        await api("/register", {
+          method: "POST",
+          body: JSON.stringify({
+            username: document.getElementById("reg-user").value.trim(),
+            email: document.getElementById("reg-email").value.trim(),
+            password: document.getElementById("reg-pass").value
+          })
+        });
+        notify("Аккаунт создан");
+        switchTab("login");
+      } catch (err) {
+        notify(err.message);
+      }
+    }
+
+    async function logout() {
+      try {
+        if (getToken()) await api("/logout", { method: "POST" });
+      } catch {}
+      setToken(null);
+      renderUser(null);
+      document.getElementById("cart-badge").textContent = "(0)";
+      document.getElementById("cart-items").innerHTML = `<p style="color:var(--ink-dim); font-size:13px;">Вы вышли из аккаунта</p>`;
+      notify("Выход выполнен");
+    }
+
+    function pickList(data, keys) {
+      if (Array.isArray(data)) return data;
+      for (const k of keys) if (Array.isArray(data?.[k])) return data[k];
+      return [];
+    }
+
+    function renderFallbackFirmwares() {
+      const fwGrid = document.getElementById("firmwares-grid");
+      const preset = [
+        { title: "GTA V FIRMWARE", tag: "GTA V Multiplayer", desc: "FiveM, RageMP, Alt:V и другие мультиплееры", price: "5 000" },
+        { title: "EAC / ACE FIRMWARE", tag: "EAC / ACE", desc: "Fortnite, Rust и другие проекты", price: "15 000" },
+        { title: "INTEL VANGUARD", tag: "VGK / ACE Intel", desc: "Для платформ Intel, VALORANT и ACE", price: "20 000" },
+        { title: "AMD VANGUARD", tag: "VGK / ACE AMD", desc: "Для платформ AMD, VALORANT и ACE", price: "22 000" }
+      ];
+      fwGrid.innerHTML = preset.map(p => `
+        <article class="panel">
+          <div>
+            <div class="card-top">
+              <span class="tag tag-cyan">${p.tag}</span>
+              ${CHIP_ICON}
+            </div>
+            <h3>${p.title}</h3>
+            <p>${p.desc}</p>
+          </div>
+          <div class="panel-foot">
+            <span class="cost">${p.price}</span>
+            <a href="#products" class="btn btn-sm">Выбрать</a>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    async function loadCatalog() {
+      const popGrid = document.getElementById("products-grid");
+      const fwGrid = document.getElementById("firmwares-grid");
+      try {
+        const data = await api("/tovars");
+        const items = pickList(data, ["items", "tovars", "products", "data"]);
+
+        if (!items.length) {
+          popGrid.innerHTML = `<div class="panel"><p>Товаров в каталоге пока нет.</p></div>`;
+          renderFallbackFirmwares();
+          return;
+        }
+
+        popGrid.innerHTML = items.map(it => {
+          const id = it.opredelenii_tovar_id ?? it.variant_id ?? it.id;
+          const title = it.nazvanie || it.name || "Комплект DMA";
+          const desc = it.opisanie || it.metka || "";
+          const price = it.price ?? "";
+          return `
+            <article class="panel">
+              <div>
+                <div class="card-top">
+                  <span class="tag">${it.kategori_name || it.metka || "DMA"}</span>
+                  ${CHIP_ICON}
+                </div>
+                <h3>${title}</h3>
+                <p>${desc}</p>
+              </div>
+              <div class="panel-foot">
+                <span class="cost">${price !== "" ? `${price}` : "По запросу"}</span>
+                <button class="btn btn-blue btn-sm" type="button" onclick="addCart(${id})">Приобрести</button>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        const variants = [];
+        items.forEach(it => {
+          if (Array.isArray(it.variants) && it.variants.length) {
+            it.variants.forEach(v => variants.push({
+              id: v.id,
+              title: v.name,
+              tag: v.metka || it.nazvanie || "Firmware",
+              desc: it.nazvanie || "",
+              price: v.price
+            }));
+          } else {
+            variants.push({
+              id: it.opredelenii_tovar_id ?? it.variant_id ?? it.id,
+              title: it.name || it.nazvanie || "Прошивка",
+              tag: it.metka || "DMA",
+              desc: it.opisanie || "",
+              price: it.price
+            });
+          }
+        });
+
+        fwGrid.innerHTML = variants.map(v => `
+          <article class="panel">
+            <div>
+              <div class="card-top">
+                <span class="tag tag-cyan">${v.tag}</span>
+                ${CHIP_ICON}
+              </div>
+              <h3>${v.title}</h3>
+              <p>${v.desc}</p>
+            </div>
+            <div class="panel-foot">
+              <span class="cost">${v.price !== undefined ? `${v.price}` : "—"}</span>
+              <button class="btn btn-sm" type="button" onclick="addCart(${v.id})">В корзину</button>
+            </div>
+          </article>
+        `).join("");
+      } catch (err) {
+        popGrid.innerHTML = `<div class="panel"><p>Ошибка загрузки каталога: ${err.message}</p></div>`;
+        renderFallbackFirmwares();
+      }
+    }
+
+    async function addCart(id) {
+      if (!getToken()) {
+        openAuth("login");
+        notify("Сначала войдите в аккаунт");
+        return;
+      }
+      try {
+        await api("/korzina/dobavit", {
+          method: "POST",
+          body: JSON.stringify({ opredelenii_tovar_id: id, kolvo: 1 })
+        });
+        notify("Добавлено в корзину");
+        await loadCart();
+      } catch (err) {
+        notify(err.message);
+      }
+    }
+
+    async function loadCart() {
+      const list = document.getElementById("cart-items");
+      if (!getToken()) {
+        document.getElementById("cart-badge").textContent = "(0)";
+        return;
+      }
+      try {
+        const data = await api("/korzina");
+        const rows = pickList(data, ["items", "korzina", "cart", "data"]);
+        const count = rows.reduce((s, r) => s + (Number(r.kolvo) || 1), 0);
+        document.getElementById("cart-badge").textContent = `(${count})`;
+        if (!rows.length) {
+          list.innerHTML = `<p style="color:var(--ink-dim); font-size:13px;">Корзина пуста</p>`;
+          return;
+        }
+        list.innerHTML = rows.map(r => `
+          <div class="cart-row">
+            <span>${r.name || r.nazvanie || `#${r.opredelenii_tovar_id ?? r.id}`}</span>
+            <span>x${r.kolvo ?? 1}</span>
+          </div>
+        `).join("");
+      } catch (err) {
+        list.innerHTML = `<p style="color:#fca5a5; font-size:13px;">${err.message}</p>`;
+      }
+    }
+
+    async function checkout() {
+      if (!getToken()) return openAuth("login");
+      try {
+        const res = await api("/zakaz/oformit", { method: "POST" });
+        notify(res.message || "Заказ оформлен");
+        await fetchMe();
+        await loadCart();
+      } catch (err) {
+        notify(err.message);
+      }
+    }
+
+    fetchMe();
+    loadCatalog();
+    loadCart();
+  </script>
+</body>
+</html>

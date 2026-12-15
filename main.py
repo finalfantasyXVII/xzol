@@ -108,9 +108,12 @@ def zahod(vhod: UserLogin):
             "email": account.email,
             "role": account.role,
             "balance": account.balance,
-        },
+        },  
     }
 
+@app.post("/logout")
+def vyhoda(user_id: int = Depends(get_current_user_id)):
+    return {"ok": True, "message": "Выход выполнен", "user_id": user_id}
 
 @app.get("/me")
 def kto_ya(user_id: int = Depends(get_current_user_id)):
