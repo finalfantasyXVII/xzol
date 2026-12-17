@@ -22,10 +22,6 @@ def admin_only(user_id: int = Depends(get_current_user_id)) -> int:
         raise HTTPException(status_code=403, detail="Только для админа")
     return user_id
 
-
-# ---------------------------------------------------------------------
-# Игра
-# ---------------------------------------------------------------------
 class Otvet(BaseModel):
     vopros_id: int
     vybor: Literal[1, 2]
@@ -33,7 +29,6 @@ class Otvet(BaseModel):
 
 @router.get("/voprosy")
 def voprosy_xzol():
-    # правильный ответ клиенту не отправляем
     with get_db() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -68,16 +63,12 @@ def otvet_xzol(data: Otvet):
     procent2 = 100 - procent1 if vsego else 0
 
     return {
-        "pravilnyi": row.pravilnyi,  # 0 — вопрос-опрос, правильного ответа нет
+        "pravilnyi": row.pravilnyi,  
         "pravilno": data.vybor == row.pravilnyi,
         "procent1": procent1,
         "procent2": procent2,
     }
 
-
-# ---------------------------------------------------------------------
-# Админка вопросов
-# ---------------------------------------------------------------------
 class VoprosCreate(BaseModel):
     vopros: str = Field(min_length=1, max_length=300)
     variant1: str = Field(min_length=1, max_length=120)

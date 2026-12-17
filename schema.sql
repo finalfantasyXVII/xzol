@@ -138,27 +138,29 @@ INSERT INTO kategori (name) VALUES
     ('Комплектующие');
 
 INSERT INTO tovars (kategori_id, nazvanie, opisanie, badge, konstruktor) VALUES
-    (1, 'DMA Card Basic', 'Базовая DMA-карта для начинающих', NULL, 'osnova'),
-    (1, 'DMA Card Pro', 'Расширенная версия с повышенной скоростью', 'Лучшее предложение', 'osnova'),
-    (2, 'GTA V Multiplayer', 'FiveM, RageMP, Alt:V и другие мультиплееры', NULL, NULL),
-    (2, 'EAC / ACE', 'Fortnite, Rust и другие проекты', NULL, NULL),
-    (2, 'VGK / ACE Intel', 'Для платформ Intel, VALORANT и ACE', NULL, NULL),
-    (2, 'VGK / ACE AMD', 'Для платформ AMD, VALORANT и ACE', NULL, NULL),
-    (3, 'Фьюзер', 'Связь с игровым ПК', 'Рекомендуем', 'dopolnenie'),
-    (3, 'Мини-ПК', 'Готовая вторая машина', NULL, 'dopolnenie'),
-    (3, 'Кабель Thunderbolt', 'Комплектный кабель для подключения', NULL, 'dopolnenie');
+    (1, 'DMA Basic 35T',      'Базовая DMA-карта 35T для старта',                   NULL,                   'osnova'),
+    (1, 'DMA Pro / Captain',    'Продвинутые DMA-карты Captain 75T и Pro 100T',      'Лучшее предложение',   'osnova'),
+    (2, 'EAC / ACE',            'Прошивка для EAC / ACE и смежных проектов',          NULL,                   NULL),
+    (2, 'VGK / ACE Intel',      'Прошивка под платформы Intel (VGK / ACE)',          NULL,                   NULL),
+    (2, 'VGK / ACE AMD',        'Прошивка под платформы AMD (VGK / ACE)',            NULL,                   NULL),
+    (2, 'FACEIT / Ultimate AMD','Прошивка FACEIT / Ultimate для систем AMD',         NULL,                   NULL),
+    (2, 'FACEIT / Ultimate Intel','Прошивка FACEIT / Ultimate для систем Intel',       NULL,                   NULL),
+    (3, 'Фьюзер Dichen V6',     'Фьюзер для вывода изображения со второго ПК',       'Рекомендуем',          'dopolnenie'),
+    (3, 'Мини-ПК',              'Компактный второй ПК под радар и софт',             NULL,                   'dopolnenie'),
+    (3, 'Кабель 1 м',           'Соединительный кабель длиной 1 м',                  NULL,                   'dopolnenie');
 
 INSERT INTO opredelenii_tovar (tovar_id, name, metka, price, kolvo) VALUES
     (1, 'Basic 35T',          'DMA',           25000,  15),
     (2, 'Captain 75T',        'DMA',           42000,  10),
     (2, 'Pro 100T',           'DMA',           55000,   5),
-    (3, 'GTA V Multiplayer',  'GTA V',          5000, 100),
-    (4, 'EAC / ACE',          'EAC / ACE',     15000, 100),
-    (5, 'VGK / ACE Intel',    'Intel',         20000, 100),
-    (6, 'VGK / ACE AMD',      'AMD',           22000, 100),
-    (7, 'Фьюзер Dichen V6',   'Комплектующее', 10000,  20),
-    (8, 'Мини-ПК',            'Комплектующее', 15000,  10),
-    (9, 'Кабель 1 м',         'Аксессуар',      1500,  40);
+    (3, 'EAC / ACE',          'EAC / ACE',     15000, 100),
+    (4, 'VGK / ACE Intel',    'Intel',         20000, 100),
+    (5, 'VGK / ACE AMD',      'AMD',           22000, 100),
+	(6, 'FACEIT / Ultimate',  'AMD',           22000, 100),
+	(7, 'FACEIT / Ultimate',  'Intel',         22000, 100),
+    (8, 'Фьюзер Dichen V6',   'Комплектующее', 10000,  20),
+    (9, 'Мини-ПК',            'Комплектующее', 15000,  10),
+    (10, 'Кабель 1 м',         'Аксессуар',     1500,  40);
 
 INSERT INTO xzol_voprosy (vopros, variant1, variant2, pravilnyi) VALUES
     ('Что означает DMA?', 'Direct Memory Access', 'Digital Media Adapter', 1),

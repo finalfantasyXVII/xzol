@@ -1,7 +1,6 @@
 import hashlib
 from types import SimpleNamespace
 from typing import Literal
-
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -24,21 +23,17 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
 class UserRegister(BaseModel):
     username: str = Field(min_length=1, max_length=50)
     email: str = Field(min_length=1, max_length=120)
     password: str = Field(min_length=1)
 
-
 def hash_pw(password: str) -> str:
     return hashlib.sha256(password.encode("utf-8")).hexdigest()
-
 
 def get_row(cur):
     row = cur.fetchone()
     return SimpleNamespace(**row) if row else None
-
 
 def get_admin_id(user_id: int = Depends(get_current_user_id)) -> int:
     with get_db() as conn:
@@ -51,7 +46,6 @@ def get_admin_id(user_id: int = Depends(get_current_user_id)) -> int:
     if user.role != "admin":
         raise HTTPException(status_code=403, detail="Только для админа")
     return user_id
-
 
 @app.post("/register")
 def register(data: UserRegister):
@@ -75,11 +69,9 @@ def register(data: UserRegister):
 
     return {"message": "Аккаунт создан", "user": user}
 
-
 class UserLogin(BaseModel):
     login: str
     password: str
-
 
 @app.post("/login")
 def zahod(vhod: UserLogin):
@@ -127,7 +119,6 @@ def kto_ya(user_id: int = Depends(get_current_user_id)):
         raise HTTPException(status_code=401, detail="Пользователь не найден, войдите заново")
     return user
 
-
 @app.get("/tovars")
 def load_catalog():
     with get_db() as conn:
@@ -156,11 +147,9 @@ def load_catalog():
             rows = db_cursor.fetchall()
     return {"items": rows}
 
-
 class ZakazCreate(BaseModel):
     opredelenii_tovar_id: int
     kolvo: int = Field(gt=0)
-
 
 @app.post("/zakaz")
 def create_order(order: ZakazCreate, user_id: int = Depends(get_current_user_id)):
@@ -217,7 +206,6 @@ def create_order(order: ZakazCreate, user_id: int = Depends(get_current_user_id)
 
     return {"message": "Заказ успешно создан", "order_id": order_id}
 
-
 class TovarCreate(BaseModel):
     kategori_id: int | None = None
     badge: str | None = Field(default=None, max_length=40)
@@ -229,7 +217,6 @@ class TovarCreate(BaseModel):
     metka: str = Field(min_length=1, max_length=80)
     price: int = Field(gt=0, le=1_000_000_000)
     kolvo: int = Field(ge=0, le=1_000_000_000)
-
 
 @app.post("/tovars")
 def add_tovar(data: TovarCreate, admin_id: int = Depends(get_admin_id)):
@@ -266,14 +253,12 @@ def add_tovar(data: TovarCreate, admin_id: int = Depends(get_admin_id)):
 
     return {"ok": True, "tovar_id": tovar_id, "variant_id": variant_id}
 
-
 class TovarEdit(BaseModel):
     variant_id: int | None = None
     nazvanie: str = Field(min_length=1, max_length=80)
     opisanie: str = Field(min_length=1, max_length=200)
     price: int = Field(gt=0, le=1_000_000_000)
     kolvo: int = Field(ge=0, le=1_000_000_000)
-
 
 @app.put("/tovars/{tovar_id}")
 def edit_tovar(tovar_id: int, data: TovarEdit, admin_id: int = Depends(get_admin_id)):
@@ -322,7 +307,6 @@ def edit_tovar(tovar_id: int, data: TovarEdit, admin_id: int = Depends(get_admin
 
     return {"message": "Товар обновлён", "tovar": tovar, "variants": variants}
 
-
 @app.delete("/tovars/{tovar_id}")
 def remove_tovar(tovar_id: int, admin_id: int = Depends(get_admin_id)):
     with get_db() as conn:
@@ -348,11 +332,9 @@ def remove_tovar(tovar_id: int, admin_id: int = Depends(get_admin_id)):
 
     return {"message": "Товар удалён", "tovar_id": tovar_id}
 
-
 class KorzinaItem(BaseModel):
     variant_id: int
     kolvo: int = Field(gt=0)
-
 
 @app.post("/korzina/dobavit")
 def dobavit_v_korzinu(data: KorzinaItem, user_id: int = Depends(get_current_user_id)):
@@ -399,7 +381,6 @@ def dobavit_v_korzinu(data: KorzinaItem, user_id: int = Depends(get_current_user
 
     return {"message": "Корзина обновлена", "item": saved}
 
-
 @app.delete("/korzina/{variant_id}")
 def udalit_iz_korziny(variant_id: int, user_id: int = Depends(get_current_user_id)):
     with get_db() as conn:
@@ -418,7 +399,6 @@ def udalit_iz_korziny(variant_id: int, user_id: int = Depends(get_current_user_i
             conn.commit()
 
     return {"message": "Позиция удалена из корзины", "variant_id": variant_id}
-
 
 @app.get("/korzina")
 def smotret_korzinu(user_id: int = Depends(get_current_user_id)):
@@ -449,7 +429,6 @@ def smotret_korzinu(user_id: int = Depends(get_current_user_id)):
 
     itogo = sum(r["summa"] for r in rows)
     return {"items": rows, "itogo": itogo}
-
 
 @app.post("/korzina/kupit")
 def kupit_iz_korziny(user_id: int = Depends(get_current_user_id)):
@@ -519,7 +498,6 @@ def kupit_iz_korziny(user_id: int = Depends(get_current_user_id)):
 
     return {"zakaz_id": zakaz_id, "itogo": itogo}
 
-
 @app.get("/kabinet")
 def moi_pokupki(user_id: int = Depends(get_current_user_id)):
     with get_db() as conn:
@@ -554,15 +532,12 @@ def moi_pokupki(user_id: int = Depends(get_current_user_id)):
         "pokupki": pokupki,
     }
 
-
 class TiketCreate(BaseModel):
     tema: str
     soobshenie: str
 
-
 class TiketOtvet(BaseModel):
     otvet: str
-
 
 @app.post("/tiketi")
 def sozdat_tiket(data: TiketCreate, user_id: int = Depends(get_current_user_id)):
@@ -586,7 +561,6 @@ def sozdat_tiket(data: TiketCreate, user_id: int = Depends(get_current_user_id))
 
     return {"message": "Тикет создан", "tiket_id": tiket_id}
 
-
 @app.get("/tiketi")
 def moi_tiketi(user_id: int = Depends(get_current_user_id)):
     with get_db() as conn:
@@ -605,7 +579,6 @@ def moi_tiketi(user_id: int = Depends(get_current_user_id)):
             tiketi = cur.fetchall()
 
     return {"tiketi": tiketi}
-
 
 @app.post("/tiketi/{tiket_id}/otvet")
 def otvetit_na_tiket(tiket_id: int, data: TiketOtvet, admin_id: int = Depends(get_admin_id)):
@@ -661,10 +634,6 @@ def popolnit_balans(data: Oplata, user_id: int = Depends(get_current_user_id)):
 
     return {"ok": True, "balance": user["balance"]}
 
-
-# ---------------------------------------------------------------------
-# Категории, конструктор комплекта, заявки, статистика
-# ---------------------------------------------------------------------
 @app.get("/kategorii")
 def spisok_kategorii():
     with get_db() as conn:
@@ -672,7 +641,6 @@ def spisok_kategorii():
             cur.execute("SELECT id, name FROM kategori ORDER BY id")
             rows = cur.fetchall()
     return {"items": rows}
-
 
 @app.get("/konstruktor")
 def konstruktor():
@@ -703,7 +671,6 @@ def konstruktor():
         "dopolnenie": [r for r in rows if r["konstruktor"] == "dopolnenie"],
     }
 
-
 @app.get("/stats")
 def statistika():
     with get_db() as conn:
@@ -720,7 +687,6 @@ def statistika():
             row = cur.fetchone()
     return row
 
-
 class ZayavkaCreate(BaseModel):
     tip: Literal["komplekt", "proshivka"]
     items: list[int] = Field(min_length=1, max_length=20)
@@ -730,11 +696,9 @@ class ZayavkaCreate(BaseModel):
     discord: str = Field(default="", max_length=64)
     kommentarii: str = Field(default="", max_length=500)
 
-
 class ZayavkaStatus(BaseModel):
     status: Literal["novaya", "v_rabote", "gotova", "otklonena"]
-    otvet: str | None = Field(default=None, max_length=1000)  # ответ пользователю (необязательно)
-
+    otvet: str | None = Field(default=None, max_length=1000)  
 
 @app.post("/zayavki")
 def sozdat_zayavku(data: ZayavkaCreate, user_id: int = Depends(get_current_user_id)):
@@ -799,7 +763,6 @@ def sozdat_zayavku(data: ZayavkaCreate, user_id: int = Depends(get_current_user_
 
     return {"message": "Заявка отправлена", "zayavka_id": zayavka_id, "itogo": itogo}
 
-
 @app.get("/zayavki")
 def moi_zayavki(user_id: int = Depends(get_current_user_id)):
     with get_db() as conn:
@@ -828,7 +791,6 @@ def moi_zayavki(user_id: int = Depends(get_current_user_id)):
             zayavki = cur.fetchall()
 
     return {"zayavki": zayavki}
-
 
 @app.put("/zayavki/{zayavka_id}/status")
 def smenit_status_zayavki(zayavka_id: int, data: ZayavkaStatus, admin_id: int = Depends(get_admin_id)):
