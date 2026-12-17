@@ -1,5 +1,7 @@
 import hashlib
 from types import SimpleNamespace
+from typing import Literal
+
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -141,7 +143,10 @@ def load_catalog():
                     ot.name AS variant_name,
                     ot.metka,
                     ot.price,
-                    ot.kolvo
+                    ot.kolvo,
+                    t.badge,
+                    t.konstruktor,
+                    t.foto
                 FROM tovars t
                 LEFT JOIN kategori k ON k.id = t.kategori_id
                 JOIN opredelenii_tovar ot ON ot.tovar_id = t.id
@@ -215,6 +220,9 @@ def create_order(order: ZakazCreate, user_id: int = Depends(get_current_user_id)
 
 class TovarCreate(BaseModel):
     kategori_id: int | None = None
+    badge: str | None = Field(default=None, max_length=40)
+    konstruktor: Literal["osnova", "dopolnenie"] | None = None
+    foto: str | None = Field(default=None, max_length=300)  # путь или ссылка на фото, например img/card.jpg
     nazvanie: str = Field(min_length=1, max_length=80)
     opisanie: str = Field(min_length=1, max_length=200)
     variant_name: str = Field(min_length=1, max_length=80)
@@ -234,11 +242,14 @@ def add_tovar(data: TovarCreate, admin_id: int = Depends(get_admin_id)):
 
             cur.execute(
                 """
-                INSERT INTO tovars (kategori_id, nazvanie, opisanie)
-                VALUES (%s, %s, %s)
+                INSERT INTO tovars (kategori_id, nazvanie, opisanie, badge, konstruktor, foto)
+                VALUES (%s, %s, %s, %s, %s, %s)
                 RETURNING id
                 """,
-                (data.kategori_id, data.nazvanie, data.opisanie),
+                (
+                    data.kategori_id, data.nazvanie, data.opisanie,
+                    (data.badge or "").strip() or None, data.konstruktor, (data.foto or "").strip() or None,
+                ),
             )
             tovar_id = get_row(cur).id
 
@@ -586,7 +597,9 @@ def moi_tiketi(user_id: int = Depends(get_current_user_id)):
                 raise HTTPException(status_code=404, detail="Пользователь не найден")
 
             if user.role == "admin":
-                cur.execute("SELECT * FROM tiketi ORDER BY id DESC")
+                cur.execute(
+                    "SELECT t.*, u.username FROM tiketi t JOIN users u ON u.id = t.user_id ORDER BY t.id DESC"
+                )
             else:
                 cur.execute("SELECT * FROM tiketi WHERE user_id = %s ORDER BY id DESC", (user_id,))
             tiketi = cur.fetchall()
@@ -647,3 +660,193 @@ def popolnit_balans(data: Oplata, user_id: int = Depends(get_current_user_id)):
             conn.commit()
 
     return {"ok": True, "balance": user["balance"]}
+
+
+# ---------------------------------------------------------------------
+# Категории, конструктор комплекта, заявки, статистика
+# ---------------------------------------------------------------------
+@app.get("/kategorii")
+def spisok_kategorii():
+    with get_db() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id, name FROM kategori ORDER BY id")
+            rows = cur.fetchall()
+    return {"items": rows}
+
+
+@app.get("/konstruktor")
+def konstruktor():
+    with get_db() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT
+                    t.konstruktor,
+                    t.id AS tovar_id,
+                    t.nazvanie,
+                    t.opisanie,
+                    t.badge,
+                    ot.id AS variant_id,
+                    ot.name AS variant_name,
+                    ot.metka,
+                    ot.price,
+                    ot.kolvo
+                FROM tovars t
+                JOIN opredelenii_tovar ot ON ot.tovar_id = t.id
+                WHERE t.konstruktor IS NOT NULL
+                ORDER BY t.id, ot.id
+                """
+            )
+            rows = cur.fetchall()
+    return {
+        "osnova": [r for r in rows if r["konstruktor"] == "osnova"],
+        "dopolnenie": [r for r in rows if r["konstruktor"] == "dopolnenie"],
+    }
+
+
+@app.get("/stats")
+def statistika():
+    with get_db() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT
+                    (SELECT COALESCE(SUM(kolvo_na_sklade), 0) FROM cho_v_zakaze)::int AS prodano,
+                    (SELECT COUNT(*) FROM zakazi)::int AS zakazov,
+                    (SELECT COUNT(*) FROM users)::int AS klientov,
+                    (SELECT COUNT(*) FROM zayavki)::int AS zayavok
+                """
+            )
+            row = cur.fetchone()
+    return row
+
+
+class ZayavkaCreate(BaseModel):
+    tip: Literal["komplekt", "proshivka"]
+    items: list[int] = Field(min_length=1, max_length=20)
+    strana: str = Field(default="", max_length=60)
+    adres: str = Field(default="", max_length=200)
+    telegram: str = Field(default="", max_length=64)
+    discord: str = Field(default="", max_length=64)
+    kommentarii: str = Field(default="", max_length=500)
+
+
+class ZayavkaStatus(BaseModel):
+    status: Literal["novaya", "v_rabote", "gotova", "otklonena"]
+    otvet: str | None = Field(default=None, max_length=1000)  # ответ пользователю (необязательно)
+
+
+@app.post("/zayavki")
+def sozdat_zayavku(data: ZayavkaCreate, user_id: int = Depends(get_current_user_id)):
+    telegram = data.telegram.strip()
+    discord = data.discord.strip()
+    if not telegram and not discord:
+        raise HTTPException(status_code=400, detail="Укажите Telegram или Discord для связи")
+    if data.tip == "komplekt" and (not data.strana.strip() or not data.adres.strip()):
+        raise HTTPException(status_code=400, detail="Укажите страну и адрес доставки")
+
+    ids = list(dict.fromkeys(data.items))
+
+    with get_db() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT id FROM users WHERE id = %s", (user_id,))
+            if not cur.fetchone():
+                raise HTTPException(status_code=404, detail="Пользователь не найден")
+
+            cur.execute(
+                """
+                SELECT ot.id, ot.price, t.konstruktor, t.nazvanie || ' — ' || ot.name AS nazvanie
+                FROM opredelenii_tovar ot
+                JOIN tovars t ON t.id = ot.tovar_id
+                WHERE ot.id = ANY(%s)
+                """,
+                (ids,),
+            )
+            rows = cur.fetchall()
+            if len(rows) != len(ids):
+                raise HTTPException(status_code=404, detail="Товар не найден")
+
+            if data.tip == "komplekt":
+                if any(r["konstruktor"] is None for r in rows):
+                    raise HTTPException(status_code=400, detail="Эта позиция недоступна в конструкторе")
+                if len([r for r in rows if r["konstruktor"] == "osnova"]) != 1:
+                    raise HTTPException(status_code=400, detail="Выберите одну DMA-карту в качестве основы")
+
+            itogo = sum(r["price"] for r in rows)
+
+            cur.execute(
+                """
+                INSERT INTO zayavki (user_id, tip, symma_price, strana, adres, telegram, discord, kommentarii)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                RETURNING id
+                """,
+                (
+                    user_id, data.tip, itogo, data.strana.strip(), data.adres.strip(),
+                    telegram, discord, data.kommentarii.strip(),
+                ),
+            )
+            zayavka_id = get_row(cur).id
+
+            for r in rows:
+                cur.execute(
+                    """
+                    INSERT INTO zayavka_sostav (zayavka_id, opredelenii_tovar_id, nazvanie, cena)
+                    VALUES (%s, %s, %s, %s)
+                    """,
+                    (zayavka_id, r["id"], r["nazvanie"], r["price"]),
+                )
+            conn.commit()
+
+    return {"message": "Заявка отправлена", "zayavka_id": zayavka_id, "itogo": itogo}
+
+
+@app.get("/zayavki")
+def moi_zayavki(user_id: int = Depends(get_current_user_id)):
+    with get_db() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT role FROM users WHERE id = %s", (user_id,))
+            user = get_row(cur)
+            if not user:
+                raise HTTPException(status_code=404, detail="Пользователь не найден")
+
+            query = """
+                SELECT
+                    z.id, z.tip, z.symma_price, z.status, z.strana, z.adres,
+                    z.telegram, z.discord, z.kommentarii, z.otvet, z.created_at, u.username,
+                    (
+                        SELECT string_agg(zs.nazvanie, ', ' ORDER BY zs.id)
+                        FROM zayavka_sostav zs
+                        WHERE zs.zayavka_id = z.id
+                    ) AS sostav
+                FROM zayavki z
+                JOIN users u ON u.id = z.user_id
+            """
+            if user.role == "admin":
+                cur.execute(query + " ORDER BY z.id DESC")
+            else:
+                cur.execute(query + " WHERE z.user_id = %s ORDER BY z.id DESC", (user_id,))
+            zayavki = cur.fetchall()
+
+    return {"zayavki": zayavki}
+
+
+@app.put("/zayavki/{zayavka_id}/status")
+def smenit_status_zayavki(zayavka_id: int, data: ZayavkaStatus, admin_id: int = Depends(get_admin_id)):
+    with get_db() as conn:
+        with conn.cursor() as cur:
+            if data.otvet is None:
+                cur.execute(
+                    "UPDATE zayavki SET status = %s WHERE id = %s RETURNING id, status, otvet",
+                    (data.status, zayavka_id),
+                )
+            else:
+                cur.execute(
+                    "UPDATE zayavki SET status = %s, otvet = %s WHERE id = %s RETURNING id, status, otvet",
+                    (data.status, data.otvet.strip() or None, zayavka_id),
+                )
+            zayavka = cur.fetchone()
+            if not zayavka:
+                raise HTTPException(status_code=404, detail="Заявка не найдена")
+            conn.commit()
+
+    return {"message": "Статус обновлён", "zayavka": zayavka}

@@ -1,592 +1,289 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DMA PACK — Аппаратные решения и прошивки</title>
-  <style>
-    :root {
-      --bg: #05070b;
-      --bg-2: #090d16;
-      --surface: #0d1320;
-      --surface-2: #121a2b;
-      --line: rgba(255, 255, 255, 0.08);
-      --line-blue: rgba(59, 130, 246, 0.55);
-      --line-cyan: rgba(56, 189, 248, 0.42);
-      --ink: #f8fafc;
-      --ink-dim: #94a3b8;
-      --blue-1: #2563eb;
-      --blue-2: #3b82f6;
-      --cyan: #38bdf8;
-      --glow-blue: rgba(37, 99, 235, 0.30);
-      --glow-cyan: rgba(56, 189, 248, 0.16);
-    }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DMA PACK — комплекты и прошивки DMA</title>
+<style>
+  :root {
+    --bg:#07080e; --card:rgba(18,21,34,.88); --card2:#0e1121; --line:rgba(255,255,255,.08);
+    --line2:rgba(139,154,255,.55); --ink:#f4f6ff; --dim:#8b93ad; --acc:#5b6cf2; --acc2:#8b9aff;
+    --ok:#4ade80; --bad:#f87171; --warn:#fbbf24;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html { scroll-behavior:smooth; }
+  body {
+    font-family:"Segoe UI",Inter,system-ui,sans-serif; color:var(--ink); line-height:1.5; min-height:100vh;
+    background:var(--bg);
+    background-image:
+      radial-gradient(ellipse 70% 40% at 50% -5%, rgba(91,108,242,.30), transparent 70%),
+      radial-gradient(circle at 90% 25%, rgba(139,154,255,.10), transparent 40%),
+      radial-gradient(circle at 8% 60%, rgba(91,108,242,.12), transparent 45%);
+    background-attachment:fixed;
+  }
+  a { color:inherit; text-decoration:none; }
+  button,input,select,textarea { font:inherit; color:inherit; }
+  svg.i { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+  .wrap { max-width:1120px; margin:0 auto; padding:0 20px; }
+  .dim { color:var(--dim); }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
+  /* ---------- шапка ---------- */
+  .nav-wrap { position:sticky; top:0; z-index:50; padding:12px 16px; }
+  .nav { max-width:1120px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:14px;
+    padding:10px 16px; border-radius:16px; background:rgba(9,11,18,.72); backdrop-filter:blur(16px); border:1px solid var(--line); }
+  .logo { display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.06em; }
+  .logo-mark { width:30px; height:30px; border-radius:9px; display:grid; place-items:center; background:linear-gradient(135deg,var(--acc),var(--acc2)); }
+  .logo-mark svg { width:17px; height:17px; }
+  .links { display:flex; gap:22px; font-size:14px; color:var(--dim); }
+  .links a:hover { color:#fff; }
+  .nav-actions, .nav-user { display:flex; gap:8px; align-items:center; }
 
-    body {
-      font-family: "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
-      background-color: var(--bg);
-      background-image:
-        radial-gradient(ellipse 75% 46% at 50% -5%, var(--glow-blue), transparent 72%),
-        radial-gradient(circle at 86% 20%, var(--glow-cyan), transparent 42%),
-        radial-gradient(circle at 14% 65%, rgba(37, 99, 235, 0.14), transparent 46%);
-      color: var(--ink);
-      line-height: 1.55;
-      min-height: 100vh;
-    }
+  /* ---------- кнопки и поля ---------- */
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:11px 18px; border-radius:12px;
+    border:1px solid var(--line); background:#141829; font-weight:600; font-size:14px; cursor:pointer; transition:.15s; }
+  .btn:hover:not(:disabled) { border-color:var(--line2); transform:translateY(-1px); }
+  .btn:disabled { opacity:.45; cursor:not-allowed; }
+  .btn-primary { background:linear-gradient(135deg,var(--acc),#7686ff); border-color:rgba(255,255,255,.18); box-shadow:0 8px 24px rgba(91,108,242,.35); }
+  .btn-danger { background:rgba(127,29,29,.25); border-color:rgba(248,113,113,.35); color:#fecaca; }
+  .btn-sm { padding:8px 13px; font-size:13px; border-radius:10px; }
+  .btn-xs { padding:6px 11px; font-size:12px; border-radius:9px; }
+  .btn-block { width:100%; }
+  .seg { display:flex; background:#0b0d17; border:1px solid var(--line); border-radius:12px; padding:3px; }
+  .seg button { background:none; border:0; padding:7px 13px; border-radius:9px; font-size:13px; cursor:pointer; color:var(--dim); }
+  .seg button.on { background:#1b2036; color:#fff; }
+  .field { display:flex; flex-direction:column; gap:5px; margin-bottom:12px; }
+  .field label { font-size:12px; color:var(--dim); }
+  .field input, .field select, .field textarea { padding:11px 13px; border-radius:11px; border:1px solid var(--line); background:#080a13; outline:none; width:100%; }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color:var(--line2); }
+  .field textarea { resize:vertical; min-height:70px; }
+  .field small { color:var(--dim); font-size:11px; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
 
-    a { color: inherit; text-decoration: none; }
-    button, input { font: inherit; }
+  /* ---------- главный экран ---------- */
+  .hero { text-align:center; padding:78px 0 40px; }
+  .pill { display:inline-flex; align-items:center; gap:8px; padding:6px 15px; border-radius:999px; font-size:12px; font-weight:600;
+    color:#dfe4ff; background:rgba(91,108,242,.18); border:1px solid var(--line2); margin-bottom:22px; }
+  .hero h1 { font-size:clamp(36px,6vw,66px); line-height:1.05; font-weight:900; letter-spacing:-.025em; max-width:860px; margin:0 auto 18px; }
+  .grad { background:linear-gradient(90deg,var(--acc),var(--acc2)); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  .hero p { max-width:600px; margin:0 auto 28px; color:var(--dim); font-size:16px; }
+  .hero-btns { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
 
-    .wrap {
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 0 22px;
-    }
+  .bento { display:grid; grid-template-columns:1fr 1.25fr 1fr; gap:16px; margin-top:34px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:24px; box-shadow:0 14px 36px rgba(0,0,0,.4); }
+  .card h3 { font-size:19px; margin-bottom:6px; }
+  .card p { color:var(--dim); font-size:13.5px; }
+  .card.blue { background:linear-gradient(160deg,var(--acc),#3f4ed0); border-color:rgba(255,255,255,.2); display:flex; flex-direction:column; justify-content:flex-end; min-height:230px; }
+  .card.blue p { color:#e6e9ff; }
+  .toggles { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:18px; }
+  .tg { display:inline-flex; align-items:center; gap:9px; padding:7px 12px; border-radius:999px; background:#0b0d17; border:1px solid var(--line); font-size:12.5px; font-weight:600; }
+  .sw { width:34px; height:19px; border-radius:999px; background:#262b44; position:relative; transition:background .35s ease; }
+  .sw::after { content:""; position:absolute; top:2px; left:2px; width:15px; height:15px; border-radius:50%; background:#fff; transition:left .35s cubic-bezier(.4,0,.2,1); }
+  .tg { transition:border-color .35s ease, background .35s ease; }
+  .tg.on { border-color:rgba(139,154,255,.45); }
+  .tg.on .sw { background:var(--acc); } .tg.on .sw::after { left:17px; }
+  .track { display:flex; flex-direction:column; gap:12px; margin:6px 0 14px; }
+  .track div { display:flex; align-items:center; gap:10px; font-size:13px; }
+  .track b { width:10px; height:10px; border-radius:50%; background:var(--acc2); box-shadow:0 0 0 4px rgba(91,108,242,.25); }
+  .track span { color:var(--dim); margin-left:auto; font-size:12px; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); margin-top:16px; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px 8px; }
+  .stat { text-align:center; border-right:1px solid var(--line); }
+  .stat:last-child { border-right:0; }
+  .stat b { display:block; font-size:28px; font-weight:800; }
+  .stat span { color:var(--dim); font-size:12.5px; }
 
-    /* Blue Icon Boxes */
-    .icon-box {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: linear-gradient(135deg, rgba(37, 99, 235, 0.25), rgba(56, 189, 248, 0.14));
-      border: 1px solid var(--line-blue);
-      color: #60a5fa;
-      box-shadow: 0 0 20px rgba(37, 99, 235, 0.25);
-      flex-shrink: 0;
-    }
-    .icon-box svg, .btn svg, .logo svg {
-      width: 20px;
-      height: 20px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
+  /* ---------- секции ---------- */
+  .sec { padding:54px 0 10px; }
+  .sec-head { display:flex; justify-content:space-between; align-items:flex-end; gap:14px; flex-wrap:wrap; margin-bottom:22px; }
+  .sec-title { font-size:30px; font-weight:800; letter-spacing:-.01em; }
+  .sec-sub { color:var(--dim); font-size:14px; margin-top:4px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; }
+  .link-btn { background:none; border:0; color:var(--dim); cursor:pointer; font-size:14px; }
+  .link-btn:hover { color:#fff; }
 
-    /* Header */
-    .nav {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(5, 7, 11, 0.82);
-      backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--line);
-    }
-    .nav-box {
-      height: 74px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 900;
-      font-size: 20px;
-      letter-spacing: 0.06em;
-    }
-    .logo-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: linear-gradient(135deg, var(--blue-1), var(--cyan));
-      color: #ffffff;
-      box-shadow: 0 0 18px rgba(59, 130, 246, 0.45);
-    }
-    .nav-menu {
-      display: flex;
-      gap: 26px;
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--ink-dim);
-    }
-    .nav-menu a:hover { color: #93c5fd; }
-    .nav-actions { display: flex; align-items: center; gap: 10px; }
+  .p-card { position:relative; display:flex; flex-direction:column; gap:10px; padding:22px; border-radius:20px; background:var(--card);
+    border:1px solid var(--line); transition:.18s; }
+  .p-card:hover { border-color:var(--line2); transform:translateY(-3px); }
+  .p-card.hot { border-color:var(--line2); box-shadow:0 0 34px rgba(91,108,242,.22); }
+  .ribbon { position:absolute; top:-11px; left:18px; padding:3px 12px; border-radius:999px; font-size:11.5px; font-weight:700; background:var(--acc); }
+  .p-top { display:flex; justify-content:space-between; align-items:center; color:var(--acc2); }
+  .tag { padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:600; background:rgba(91,108,242,.16); border:1px solid rgba(139,154,255,.3); color:#c9d0ff; }
+  .p-card h3 { font-size:19px; }
+  .p-card > p { color:var(--dim); font-size:13.5px; }
+  .price { font-size:20px; font-weight:800; }
+  .variants { display:flex; flex-direction:column; gap:8px; margin-top:auto; }
+  .v-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 11px; border-radius:12px; background:#0b0d18; border:1px solid var(--line); font-size:13px; }
+  .v-row small { display:block; color:var(--dim); font-size:11.5px; }
+  .v-act { display:flex; align-items:center; gap:10px; font-weight:700; white-space:nowrap; }
+  .fw-card .btns { display:flex; gap:8px; }
+  .fw-card .btns .btn { flex:1; }
 
-    /* Buttons */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 11px 18px;
-      border-radius: 11px;
-      border: 1px solid var(--line);
-      background: linear-gradient(180deg, #141c2e, #0e1422);
-      color: var(--ink);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-    }
-    .btn:hover {
-      border-color: var(--line-blue);
-      transform: translateY(-1px);
-    }
-    .btn svg { color: #60a5fa; width: 17px; height: 17px; }
-    .btn-blue {
-      background: linear-gradient(135deg, var(--blue-1), var(--blue-2));
-      border-color: rgba(147, 197, 253, 0.35);
-      box-shadow: 0 0 26px rgba(37, 99, 235, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-    }
-    .btn-blue svg { color: #ffffff; }
-    .btn-blue:hover {
-      box-shadow: 0 0 34px rgba(59, 130, 246, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-    }
-    .btn-sm { padding: 8px 13px; font-size: 13px; border-radius: 9px; }
-    .btn-exit {
-      border-color: rgba(248, 113, 113, 0.35);
-      background: rgba(127, 29, 29, 0.22);
-      color: #fecaca;
-    }
-    .btn-exit svg { color: #fca5a5; }
+  .promo { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px; }
+  .tile { display:flex; justify-content:space-between; align-items:center; gap:14px; padding:22px; border-radius:20px; cursor:pointer; border:1px solid var(--line2);
+    background:linear-gradient(135deg,rgba(91,108,242,.35),rgba(30,34,70,.6)); transition:.18s; text-align:left; width:100%; }
+  .tile:hover { transform:translateY(-2px); box-shadow:0 12px 30px rgba(91,108,242,.25); }
+  .tile b { display:block; font-size:17px; } .tile span { color:#cdd3ff; font-size:13px; }
 
-    /* Hero */
-    .hero {
-      padding: 84px 0 58px;
-      text-align: center;
-    }
-    .kicker {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-      color: #dbeafe;
-      background: rgba(37, 99, 235, 0.18);
-      border: 1px solid var(--line-blue);
-      box-shadow: 0 0 24px rgba(37, 99, 235, 0.24);
-      margin-bottom: 22px;
-    }
-    .kicker svg { width: 16px; height: 16px; stroke: #60a5fa; fill: none; stroke-width: 2; }
-    .hero h1 {
-      font-size: clamp(36px, 5.2vw, 60px);
-      font-weight: 900;
-      line-height: 1.08;
-      letter-spacing: -0.02em;
-      max-width: 860px;
-      margin: 0 auto 20px;
-    }
-    .title-grad {
-      background: linear-gradient(90deg, #ffffff 12%, #93c5fd 52%, #38bdf8 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .hero p {
-      max-width: 630px;
-      margin: 0 auto 30px;
-      color: var(--ink-dim);
-      font-size: 16px;
-    }
-    .hero-btns {
-      display: flex;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 52px;
-    }
+  .faq { display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start; }
+  .faq-card { background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .faq-trigger { width:100%; display:flex; justify-content:space-between; gap:10px; padding:16px 18px; background:none; border:0; cursor:pointer; text-align:left; font-weight:600; font-size:14.5px; }
+  .faq-content { display:none; padding:0 18px 16px; color:var(--dim); font-size:13.5px; }
+  .faq-card.open .faq-content { display:block; }
 
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
-      max-width: 860px;
-      margin: 0 auto;
-    }
-    .kpi {
-      background: linear-gradient(180deg, rgba(18, 26, 43, 0.92), rgba(9, 13, 22, 0.96));
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      padding: 22px 18px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    }
-    .kpi-num {
-      font-size: 30px;
-      font-weight: 900;
-      background: linear-gradient(180deg, #ffffff, #93c5fd);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .kpi-txt { font-size: 13px; color: var(--ink-dim); margin-top: 5px; }
+  footer { margin-top:70px; padding:30px 0 44px; border-top:1px solid var(--line); color:var(--dim); font-size:13px; }
+  .foot { display:flex; justify-content:space-between; gap:24px; flex-wrap:wrap; }
+  .foot-links { display:flex; flex-direction:column; gap:8px; align-items:flex-start; }
 
-    /* Sections */
-    .sec { padding: 56px 0; }
-    .sec-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      flex-wrap: wrap;
-      gap: 14px;
-      margin-bottom: 26px;
-    }
-    .sec-title { font-size: 30px; font-weight: 800; letter-spacing: -0.015em; }
-    .sec-sub { color: var(--ink-dim); font-size: 14px; margin-top: 5px; }
+  /* ---------- модальные окна ---------- */
+  .back { position:fixed; inset:0; z-index:80; background:rgba(3,4,8,.72); backdrop-filter:blur(6px); display:none; align-items:center; justify-content:center; padding:16px; overflow:auto; }
+  .back.open { display:flex; }
+  .modal { width:100%; max-width:540px; max-height:92vh; overflow:auto; background:linear-gradient(165deg,#12162a,#0a0c15); border:1px solid var(--line);
+    border-radius:22px; padding:24px; box-shadow:0 30px 80px rgba(0,0,0,.6); }
+  .modal.wide { max-width:780px; }
+  .m-head { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; margin-bottom:16px; }
+  .m-head h3 { font-size:22px; } .m-head p { color:var(--dim); font-size:13px; margin-top:4px; }
+  .x { width:34px; height:34px; border-radius:50%; border:1px solid var(--line); background:#141829; cursor:pointer; flex-shrink:0; }
+  .back.drawer { justify-content:flex-end; align-items:stretch; padding:0; }
+  .drawer .modal { max-width:420px; max-height:none; height:100%; border-radius:22px 0 0 22px; display:flex; flex-direction:column; }
+  /* кабинет и конструктор: окно всегда в одном месте и одного размера, внутри прокрутка */
+  #cab-modal, #k-modal { align-items:flex-start; padding-top:5vh; }
+  #cab-modal .modal, #k-modal .modal { display:flex; flex-direction:column; height:min(700px, 90vh); overflow:hidden; }
+  #cab-modal .m-head, #cab-modal .tabs, #k-modal .m-head, #k-modal .steps { flex-shrink:0; }
+  #cab-body, #k-body { flex:1; min-height:0; overflow-y:auto; padding-right:4px; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
+  .tab { padding:8px 14px; border-radius:10px; border:1px solid var(--line); background:#0d1020; cursor:pointer; font-size:13px; color:var(--dim); }
+  .tab.on { background:#1b2036; color:#fff; border-color:var(--line2); }
 
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 16px; }
+  .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:16px; }
+  .step { display:flex; gap:8px; align-items:center; padding:9px 12px; border-radius:12px; background:#0d1020; border:1px solid var(--line); font-size:13px; color:var(--dim); }
+  .step b { display:grid; place-items:center; width:22px; height:22px; border-radius:7px; background:#1a1f38; font-size:12px; }
+  .step.on { color:#fff; background:#171c35; } .step.on b { background:var(--acc); }
+  .step.done b { background:rgba(74,222,128,.2); color:var(--ok); }
+  .choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; margin-bottom:14px; }
+  .choice { position:relative; text-align:left; padding:14px 40px 14px 14px; border-radius:14px; border:1px solid var(--line); background:var(--card2); cursor:pointer; }
+  .choice:hover { border-color:var(--line2); }
+  .choice.sel { border-color:var(--acc2); background:#141a38; }
+  .choice .check { position:absolute; top:13px; right:13px; width:21px; height:21px; border-radius:50%; border:1px solid var(--line2); display:grid; place-items:center; font-size:12px; }
+  .choice.sel .check { background:var(--acc); border-color:var(--acc); }
+  .choice b { display:block; font-size:14.5px; } .choice small { color:var(--dim); font-size:12px; } .choice .cp { display:block; margin-top:8px; font-weight:700; color:#cfd5ff; font-size:13px; }
+  .badge-mini { display:inline-block; margin-left:6px; padding:1px 8px; border-radius:999px; font-size:10.5px; background:rgba(91,108,242,.25); color:#cfd5ff; vertical-align:middle; }
+  .total { display:flex; justify-content:space-between; align-items:center; padding:14px 16px; border-radius:14px; background:#0b0d18; border:1px solid var(--line); margin-bottom:14px; }
+  .total b { font-size:22px; }
+  .nav-btns { display:flex; gap:10px; } .nav-btns .btn-primary { flex:1; }
 
-    .panel {
-      position: relative;
-      background: linear-gradient(165deg, rgba(19, 27, 45, 0.96), rgba(10, 14, 24, 0.98));
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 24px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 16px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-    }
-    .panel:hover {
-      transform: translateY(-4px);
-      border-color: var(--line-blue);
-      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.62), 0 0 28px rgba(37, 99, 235, 0.22);
-    }
+  .row { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; padding:12px 14px; border-radius:12px; background:#0b0d18; border:1px solid var(--line); margin-bottom:8px; }
+  .row .t { font-weight:600; font-size:14px; } .row .s { color:var(--dim); font-size:12.5px; margin-top:3px; }
+  .chip { display:inline-block; padding:2px 10px; border-radius:999px; font-size:11.5px; font-weight:700; white-space:nowrap; }
+  .chip.novaya { background:rgba(251,191,36,.15); color:var(--warn); } .chip.v_rabote { background:rgba(91,108,242,.2); color:#c6ccff; }
+  .chip.gotova { background:rgba(74,222,128,.15); color:var(--ok); } .chip.otklonena { background:rgba(248,113,113,.15); color:var(--bad); }
+  .info-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+  .info-grid div { padding:11px 13px; border-radius:12px; background:#0b0d18; border:1px solid var(--line); font-size:13px; }
+  .info-grid span { display:block; color:var(--dim); font-size:11.5px; }
+  .prose p { color:var(--dim); font-size:14px; margin-bottom:10px; }
 
-    .card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
+  /* ---------- квиз ---------- */
+  .quiz-box { max-width:820px; margin:0 auto; display:flex; flex-direction:column; gap:16px; }
+  .quiz-meta { color:var(--dim); font-size:12.5px; letter-spacing:.05em; text-transform:uppercase; }
+  .quiz-q { font-size:23px; font-weight:700; text-align:center; }
+  .quiz-opts { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .quiz-opt { position:relative; text-align:left; padding:28px 18px 22px; min-height:120px; border-radius:16px; border:1px solid var(--line); background:linear-gradient(180deg,#141a2f,#0d1020); font-size:16px; font-weight:600; cursor:pointer; transition:.15s; }
+  .quiz-opt:hover:not(:disabled) { border-color:var(--line2); transform:translateY(-2px); }
+  .quiz-opt:disabled { cursor:default; }
+  .quiz-key { position:absolute; top:0; left:0; padding:3px 12px 3px 10px; border-radius:16px 0 12px 0; background:rgba(91,108,242,.3); color:#dfe4ff; font-weight:800; font-size:14px; }
+  .quiz-opt.right { border-color:#22c55e; background:rgba(34,197,94,.12); }
+  .quiz-opt.wrong { border-color:#ef4444; background:rgba(239,68,68,.12); }
+  .quiz-opt .pct { display:block; margin-top:12px; font-size:12.5px; color:var(--dim); font-weight:500; }
+  .quiz-bar { height:6px; border-radius:4px; background:rgba(255,255,255,.08); margin-top:6px; overflow:hidden; }
+  .quiz-bar > i { display:block; height:100%; background:var(--acc); }
+  .quiz-verdict { text-align:center; font-weight:700; min-height:24px; }
+  .quiz-verdict.ok { color:var(--ok); } .quiz-verdict.bad { color:var(--bad); }
+  .quiz-foot { display:flex; justify-content:center; align-items:center; gap:12px; flex-wrap:wrap; color:var(--dim); font-size:13px; }
+  .kbd { padding:2px 8px; border-radius:6px; border:1px solid var(--line); background:#0b101c; color:var(--ink); font-size:12px; font-weight:700; }
+  .recap-ok { color:var(--ok); font-weight:700; white-space:nowrap; } .recap-bad { color:var(--bad); font-weight:700; white-space:nowrap; } .recap-neutral { color:var(--dim); font-weight:700; white-space:nowrap; }
 
-    .tag {
-      display: inline-block;
-      padding: 5px 11px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: #bfdbfe;
-      background: rgba(37, 99, 235, 0.20);
-      border: 1px solid rgba(96, 165, 250, 0.38);
-    }
-    .tag-cyan {
-      color: #bae6fd;
-      background: rgba(56, 189, 248, 0.15);
-      border-color: var(--line-cyan);
-    }
+  .notice { position:fixed; right:18px; bottom:18px; z-index:99; max-width:340px; padding:12px 16px; border-radius:12px; background:#0f1328; border:1px solid var(--line2); font-size:13px; box-shadow:0 12px 30px rgba(0,0,0,.55); display:none; }
+  .notice.show { display:block; }
 
-    .panel h3 { font-size: 20px; font-weight: 700; margin-top: 12px; }
-    .panel p { color: var(--ink-dim); font-size: 14px; margin-top: 7px; }
-
-    .pills { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
-    .pill-item {
-      padding: 5px 10px;
-      border-radius: 8px;
-      font-size: 12px;
-      color: #dbeafe;
-      background: rgba(37, 99, 235, 0.12);
-      border: 1px solid rgba(96, 165, 250, 0.22);
-    }
-
-    .panel-foot {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding-top: 14px;
-      border-top: 1px solid var(--line);
-    }
-    .cost { font-size: 18px; font-weight: 800; color: #ffffff; }
-
-    .spotlight {
-      border-radius: 20px;
-      padding: 28px;
-      border: 1px solid var(--line-blue);
-      background:
-        radial-gradient(circle at 100% 0%, rgba(56, 189, 248, 0.16), transparent 45%),
-        linear-gradient(135deg, rgba(37, 99, 235, 0.24), rgba(10, 14, 24, 0.97) 62%);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 18px;
-      box-shadow: 0 0 34px rgba(37, 99, 235, 0.18);
-    }
-
-    /* FAQ */
-    .faq { display: flex; flex-direction: column; gap: 11px; }
-    .faq-card {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      overflow: hidden;
-    }
-    .faq-trigger {
-      width: 100%;
-      padding: 18px 22px;
-      background: none;
-      border: none;
-      color: var(--ink);
-      font-size: 15px;
-      font-weight: 600;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      cursor: pointer;
-      text-align: left;
-    }
-    .faq-trigger span { color: #60a5fa; font-weight: 800; }
-    .faq-content {
-      display: none;
-      padding: 0 22px 18px;
-      color: var(--ink-dim);
-      font-size: 14px;
-    }
-    .faq-card.open { border-color: var(--line-blue); }
-    .faq-card.open .faq-content { display: block; }
-
-    /* Modal & Drawer */
-    .backdrop, .drawer-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.76);
-      backdrop-filter: blur(8px);
-      display: none;
-      z-index: 70;
-      padding: 16px;
-    }
-    .backdrop.open { display: flex; align-items: center; justify-content: center; }
-    .drawer-backdrop.open { display: flex; justify-content: flex-end; padding: 0; }
-
-    .modal-box {
-      width: 100%;
-      max-width: 420px;
-      background: var(--bg-2);
-      border: 1px solid var(--line-blue);
-      border-radius: 18px;
-      padding: 24px;
-      box-shadow: 0 0 40px rgba(37, 99, 235, 0.28);
-    }
-    .drawer-box {
-      width: 100%;
-      max-width: 420px;
-      height: 100%;
-      background: var(--bg-2);
-      border-left: 1px solid var(--line);
-      padding: 24px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-    .flex-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .tabs { display: flex; gap: 8px; margin: 14px 0; }
-    .tab-btn {
-      flex: 1;
-      padding: 9px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      color: var(--ink-dim);
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .tab-btn.active {
-      color: #fff;
-      border-color: var(--line-blue);
-      background: rgba(37, 99, 235, 0.24);
-    }
-    .input-wrap { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
-    .input-wrap label { font-size: 13px; color: var(--ink-dim); }
-    .input-wrap input {
-      padding: 11px 13px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: #06080f;
-      color: var(--ink);
-    }
-    .input-wrap input:focus { outline: none; border-color: var(--line-blue); }
-
-    .cart-row {
-      padding: 12px;
-      border-radius: 12px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .notice {
-      position: fixed;
-      right: 18px;
-      bottom: 18px;
-      z-index: 90;
-      padding: 12px 16px;
-      border-radius: 12px;
-      background: #0f172a;
-      border: 1px solid var(--line-blue);
-      color: var(--ink);
-      font-size: 13px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
-      display: none;
-    }
-    .notice.show { display: block; }
-
-    footer {
-      border-top: 1px solid var(--line);
-      padding: 28px 0 40px;
-      margin-top: 44px;
-      color: var(--ink-dim);
-      font-size: 13px;
-    }
-
-    @media (max-width: 840px) {
-      .nav-menu { display: none; }
-      .kpi-grid { grid-template-columns: 1fr; }
-    }
-  </style>
+  @media (max-width:900px) { .links { display:none; } .bento { grid-template-columns:1fr; } .faq, .promo { grid-template-columns:1fr; } }
+  @media (max-width:640px) { .quiz-opts, .row2, .row3, .info-grid { grid-template-columns:1fr; } .steps .step { font-size:11.5px; padding:8px; } .nav-user .btn span.hide-sm { display:none; } }
+</style>
 </head>
 <body>
 
-  <header class="nav">
-    <div class="wrap nav-box">
-      <a href="#" class="logo">
-        <span class="logo-icon">
-          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg>
-        </span>
-        <span>DMA PACK</span>
-      </a>
-
-      <nav class="nav-menu">
-        <a href="#advantages">Преимущества</a>
-        <a href="#products">Наши продукты</a>
-        <a href="#about">О нас</a>
-        <a href="#faq">FAQ</a>
-        <a href="#firmwares">Прошивки DMA</a>
-      </nav>
-
-      <div class="nav-actions">
-        <button class="btn btn-sm" type="button" onclick="openDrawer()">
-          <svg viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
-          <span>Корзина <span id="cart-badge">(0)</span></span>
+<header class="nav-wrap">
+  <div class="nav">
+    <a class="logo" href="#top">
+      <span class="logo-mark"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg></span>
+      <span>DMA PACK</span>
+    </a>
+    <nav class="links">
+      <a href="#advantages">Преимущества</a>
+      <a href="#products">Продукты</a>
+      <a href="#firmwares">Прошивки</a>
+      <a href="#xzol">Квиз</a>
+      <a href="#faq">FAQ</a>
+      <a href="#admin" id="nav-admin" style="display:none; color:var(--acc2);">Админка</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="btn btn-sm" type="button" onclick="openDrawer()">
+        <svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
+        <span>Корзина <span id="cart-badge">0</span></span>
+      </button>
+      <div id="auth-guest" class="seg">
+        <button type="button" onclick="openAuth('login')">Войти</button>
+        <button type="button" class="on" onclick="openAuth('register')">Создать</button>
+      </div>
+      <div id="auth-user" class="nav-user" style="display:none;">
+        <button class="btn btn-sm" type="button" onclick="openCabinet('profil')">
+          <svg class="i" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span id="user-badge-text">Кабинет</span>
         </button>
-
-        <div id="auth-guest" style="display:flex; gap:8px;">
-          <button class="btn btn-sm" type="button" onclick="openAuth('login')">
-            <svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-            <span>Войти</span>
-          </button>
-          <button class="btn btn-blue btn-sm" type="button" onclick="openAuth('register')">Создать</button>
-        </div>
-
-        <div id="auth-user" style="display:none; align-items:center; gap:8px;">
-          <button class="btn btn-sm" type="button" onclick="openDrawer()" id="user-badge">
-            <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            <span id="user-badge-text">Аккаунт</span>
-          </button>
-          <button class="btn btn-exit btn-sm" type="button" onclick="logout()">
-            <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            <span>Выйти</span>
-          </button>
-        </div>
+        <button class="btn btn-danger btn-sm" type="button" onclick="logout()">Выйти</button>
       </div>
     </div>
-  </header>
+  </div>
+</header>
 
-  <section class="hero">
-    <div class="wrap">
-      <div class="kicker">
-        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <span>Аппаратная защита • Стабильность и обновления</span>
-      </div>
-      <h1>Лучший комплект <span class="title-grad">DMA</span></h1>
-      <p>Приобретайте полный комплект для DMA-сетапа, прошивки и решения с личным кабинетом, балансом и корзиной в базе данных.</p>
-      <div class="hero-btns">
-        <a href="#products" class="btn btn-blue">
-          <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          <span>Приобрести</span>
-        </a>
-        <a href="#firmwares" class="btn">
-          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg>
-          <span>Прошивки DMA</span>
-        </a>
-      </div>
+<main id="top">
+  <section class="wrap hero">
+    <span class="pill">Новое: конструктор комплекта и заявки онлайн</span>
+    <h1>Лучший комплект DMA от <span class="grad">DMA PACK</span></h1>
+    <p>Карты, комплектующие и прошивки в одном месте. Собери комплект под свою задачу и получи точный расчёт стоимости.</p>
+    <div class="hero-btns">
+      <button class="btn btn-primary" type="button" onclick="openConstructor()">Собрать комплект</button>
+      <a class="btn" href="#products">Открыть каталог</a>
+    </div>
 
-      <div class="kpi-grid">
-        <div class="kpi">
-          <div class="kpi-num">1498</div>
-          <div class="kpi-txt">Продано комплектов</div>
+    <div class="bento" id="advantages">
+      <div class="card blue">
+        <svg class="i" viewBox="0 0 24 24" style="width:30px;height:30px;margin-bottom:auto;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        <h3>Надёжность</h3>
+        <p>Заказы и платежи проходят в транзакциях: баланс и остатки на складе не уходят в минус.</p>
+      </div>
+      <div class="card">
+        <div class="toggles">
+          <span class="tg on"><span class="sw"></span>Проверка совместимости</span>
+          <span class="tg"><span class="sw"></span>Ручная сборка</span>
+          <span class="tg on"><span class="sw"></span>Поддержка через тикеты</span>
         </div>
-        <div class="kpi">
-          <div class="kpi-num">29</div>
-          <div class="kpi-txt">Обновлений</div>
+        <h3>Стабильность</h3>
+        <p>Регулярные обновления прошивок и быстрые ответы поддержки. Любой вопрос можно задать тикетом из личного кабинета.</p>
+      </div>
+      <div class="card">
+        <div class="track">
+          <div><b></b>Заявка оформлена <span>день 1</span></div>
+          <div><b></b>Комплект собран <span>день 3</span></div>
+          <div><b></b>Отправлен вам <span>день 5</span></div>
         </div>
-        <div class="kpi">
-          <div class="kpi-num">2024</div>
-          <div class="kpi-txt">Работаем с</div>
-        </div>
+        <h3>Доставка</h3>
+        <p>Адрес и сроки согласуем после заявки. Стоимость доставки рассчитывается отдельно.</p>
       </div>
     </div>
-  </section>
 
-  <section id="advantages" class="sec">
-    <div class="wrap">
-      <div class="sec-head">
-        <div>
-          <h2 class="sec-title">Преимущества</h2>
-          <p class="sec-sub">Безопасность, стабильность и актуальные решения для работы с DMA</p>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="panel">
-          <div>
-            <div class="card-top">
-              <span class="tag">Безопасность</span>
-              <span class="icon-box">
-                <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
-              </span>
-            </div>
-            <h3>Защита и контроль риска</h3>
-            <p>Актуальные решения с фокусом на стабильность, плавную работу и гибкую настройку под сетап.</p>
-            <div class="pills">
-              <span class="pill-item">Players ESP</span>
-              <span class="pill-item">Safe aim</span>
-              <span class="pill-item">Safe mode</span>
-              <span class="pill-item">Bypass OBS</span>
-              <span class="pill-item">Silent aimbot</span>
-              <span class="pill-item">Custom scripts</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="panel">
-          <div>
-            <div class="card-top">
-              <span class="tag tag-cyan">Стабильность</span>
-              <span class="icon-box">
-                <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-              </span>
-            </div>
-            <h3>Постоянные обновления</h3>
-            <p>Регулярные обновления прошивок и своевременная поддержка актуальных конфигураций DMA и Fuser.</p>
-            <div class="pills">
-              <span class="pill-item">DMA + FUSER</span>
-              <span class="pill-item">mPC</span>
-              <span class="pill-item">Онлайн-установка</span>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div class="stats">
+      <div class="stat"><b data-stat="prodano">0</b><span>Продано товаров</span></div>
+      <div class="stat"><b data-stat="zakazov">0</b><span>Оформлено заказов</span></div>
+      <div class="stat"><b data-stat="klientov">0</b><span>Клиентов</span></div>
     </div>
   </section>
 
@@ -595,49 +292,14 @@
       <div class="sec-head">
         <div>
           <h2 class="sec-title">Популярные продукты</h2>
-          <p class="sec-sub">Комплекты и товары из каталога вашего сервера</p>
+          <p class="sec-sub">Карты и комплектующие из каталога. Цена указана в VC.</p>
         </div>
-        <button class="btn btn-sm" type="button" onclick="loadCatalog()">Обновить</button>
+        <button class="link-btn" type="button" onclick="loadCatalog()">↻ Обновить</button>
       </div>
-
-      <div id="products-grid" class="grid-3">
-        <div class="panel"><p>Загрузка продуктов...</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="about" class="sec">
-    <div class="wrap grid-2">
-      <div class="spotlight">
-        <div>
-          <div class="card-top">
-            <span class="tag">Личный кабинет</span>
-            <span class="icon-box">
-              <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            </span>
-          </div>
-          <h3 style="font-size:23px; margin-top:12px;">Перейти в личный кабинет</h3>
-          <p style="color:var(--ink-dim); margin-top:6px;">Проверяйте баланс, управляйте корзиной и оформляйте заказы в один клик.</p>
-        </div>
-        <div>
-          <button class="btn btn-blue" type="button" onclick="openDrawer()">Перейти в личный кабинет</button>
-        </div>
-      </div>
-
-      <div class="spotlight">
-        <div>
-          <div class="card-top">
-            <span class="tag tag-cyan">DMA Набор</span>
-            <span class="icon-box">
-              <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-            </span>
-          </div>
-          <h3 style="font-size:23px; margin-top:12px;">Уникальный DMA набор</h3>
-          <p style="color:var(--ink-dim); margin-top:6px;">Подберите готовый комплект или прошивку под нужную платформу и античит.</p>
-        </div>
-        <div>
-          <a href="#firmwares" class="btn">Приобрести DMA комплект</a>
-        </div>
+      <div id="products-grid" class="grid"></div>
+      <div class="promo">
+        <button class="tile" type="button" onclick="openConstructor()"><div><b>Собрать DMA Pack</b><span>Выбери карту и комплектующие, получи расчёт</span></div><svg class="i" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
+        <button class="tile" type="button" onclick="openCabinet('profil')"><div><b>Личный кабинет</b><span>Баланс, покупки, заявки и поддержка</span></div><svg class="i" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></button>
       </div>
     </div>
   </section>
@@ -647,436 +309,873 @@
       <div class="sec-head">
         <div>
           <h2 class="sec-title">Прошивки DMA</h2>
-          <p class="sec-sub">Выбор конфигурации и прошивки под платформу</p>
+          <p class="sec-sub">Выбери платформу и оставь заявку.</p>
+        </div>
+        <button class="link-btn" type="button" onclick="openConstructor()">Нет DMA-карты? Собрать комплект →</button>
+      </div>
+      <div id="firmwares-grid" class="grid"></div>
+    </div>
+  </section>
+
+  <section id="xzol" class="sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <h2 class="sec-title">Квиз XZOL</h2>
+          <p class="sec-sub">Проверь знания о DMA: выбери один из двух вариантов</p>
         </div>
       </div>
-
-      <div id="firmwares-grid" class="grid-4">
-        <div class="panel"><p>Загрузка прошивок...</p></div>
-      </div>
+      <div id="quiz" class="card quiz-box"></div>
     </div>
   </section>
 
   <section id="faq" class="sec">
     <div class="wrap">
-      <div class="sec-head">
-        <div>
-          <h2 class="sec-title">Часто задаваемые вопросы</h2>
-          <p class="sec-sub">Ответы на частые вопросы о DMA, корзине и аккаунте</p>
-        </div>
-      </div>
-
+      <div class="sec-head"><div><h2 class="sec-title">Часто задаваемые вопросы</h2></div></div>
       <div class="faq">
-        <div class="faq-card">
-          <button class="faq-trigger" type="button" onclick="toggleFaq(this)">Что такое DMA?<span>+</span></button>
-          <div class="faq-content">Аппаратный доступ к памяти через отдельную плату и второй ПК/мини-ПК без нагрузки на основной клиент.</div>
-        </div>
-        <div class="faq-card">
-          <button class="faq-trigger" type="button" onclick="toggleFaq(this)">Как оформить заказ и проверить баланс?<span>+</span></button>
-          <div class="faq-content">Войдите в аккаунт, добавьте нужную позицию в корзину и откройте боковую панель «Корзина».</div>
-        </div>
-        <div class="faq-card">
-          <button class="faq-trigger" type="button" onclick="toggleFaq(this)">Как выйти из аккаунта?<span>+</span></button>
-          <div class="faq-content">Нажмите кнопку «Выйти» в шапке — токен удалится, а сессия на сервере завершится.</div>
-        </div>
+        <div class="faq-card"><button class="faq-trigger" type="button" onclick="toggleFaq(this)">Что такое DMA?<span>+</span></button>
+          <div class="faq-content">Direct Memory Access — прямой доступ к памяти. Аппаратная плата подключается по PCIe и обменивается данными с основным ПК, а обработка идёт на втором компьютере.</div></div>
+        <div class="faq-card"><button class="faq-trigger" type="button" onclick="toggleFaq(this)">Как работает конструктор комплекта?<span>+</span></button>
+          <div class="faq-content">Выбираешь DMA-карту, добавляешь комплектующие и оставляешь контакты. Мы проверим совместимость и пришлём точный расчёт. Оплата при заявке не требуется.</div></div>
+        <div class="faq-card"><button class="faq-trigger" type="button" onclick="toggleFaq(this)">Как оформить заказ и оплатить?<span>+</span></button>
+          <div class="faq-content">Войдите в аккаунт, пополните баланс в личном кабинете (демо-оплата), добавьте товары в корзину и нажмите «Купить».</div></div>
+        <div class="faq-card"><button class="faq-trigger" type="button" onclick="toggleFaq(this)">Что такое заявка на прошивку?<span>+</span></button>
+          <div class="faq-content">Это запрос на прошивку под вашу платформу. Вы оставляете контакт, администратор берёт заявку в работу, статус виден в кабинете.</div></div>
+        <div class="faq-card"><button class="faq-trigger" type="button" onclick="toggleFaq(this)">Как связаться с поддержкой?<span>+</span></button>
+          <div class="faq-content">Откройте личный кабинет, вкладка «Поддержка», и создайте тикет. Ответ администратора появится там же.</div></div>
       </div>
     </div>
   </section>
 
-  <footer>
-    <div class="wrap flex-row" style="flex-wrap:wrap;">
-      <span>DMA © 2022 - 2026</span>
-      <span>FastAPI + PostgreSQL (`dma`)</span>
-    </div>
-  </footer>
-
-  <!-- Auth Modal -->
-  <div id="auth-backdrop" class="backdrop" onclick="if(event.target===this) closeAuth()">
-    <div class="modal-box">
-      <div class="flex-row">
-        <strong id="auth-title">Вход</strong>
-        <button class="btn btn-sm" type="button" onclick="closeAuth()">✕</button>
+  <!-- ================= АДМИНКА (видна только admin) ================= -->
+  <section id="admin" class="sec" style="display:none;">
+    <div class="wrap">
+      <div class="sec-head"><div><h2 class="sec-title">Админ-панель</h2><p class="sec-sub">Заявки, товары и вопросы квиза</p></div></div>
+      <div class="tabs" id="admin-tabs">
+        <button class="tab on" type="button" onclick="adminTab('zayavki')">Заявки</button>
+        <button class="tab" type="button" onclick="adminTab('tikety')">Тикеты</button>
+        <button class="tab" type="button" onclick="adminTab('tovary')">Товары</button>
+        <button class="tab" type="button" onclick="adminTab('voprosy')">Вопросы квиза</button>
       </div>
 
-      <div class="tabs">
-        <button id="tab-login" class="tab-btn active" type="button" onclick="switchTab('login')">Войти</button>
-        <button id="tab-reg" class="tab-btn" type="button" onclick="switchTab('register')">Создать</button>
-      </div>
+      <div id="adm-zayavki" class="card"><div id="adm-zayavki-list"></div></div>
 
-      <form id="form-login" onsubmit="submitLogin(event)">
-        <div class="input-wrap">
-          <label>Логин или email</label>
-          <input id="in-login" type="text" required placeholder="login или email" />
-        </div>
-        <div class="input-wrap">
-          <label>Пароль</label>
-          <input id="in-pass" type="password" required placeholder="••••••••" />
-        </div>
-        <button class="btn btn-blue" style="width:100%;" type="submit">Войти</button>
-      </form>
+      <div id="adm-tikety" class="card" style="display:none;"><div id="adm-tikety-list"></div></div>
 
-      <form id="form-reg" style="display:none;" onsubmit="submitRegister(event)">
-        <div class="input-wrap">
-          <label>Username</label>
-          <input id="reg-user" type="text" required placeholder="username" />
-        </div>
-        <div class="input-wrap">
-          <label>Email</label>
-          <input id="reg-email" type="email" required placeholder="user@example.com" />
-        </div>
-        <div class="input-wrap">
-          <label>Пароль</label>
-          <input id="reg-pass" type="password" required placeholder="••••••••" />
-        </div>
-        <button class="btn btn-blue" style="width:100%;" type="submit">Создать аккаунт</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- Drawer -->
-  <div id="drawer-backdrop" class="drawer-backdrop" onclick="if(event.target===this) closeDrawer()">
-    <aside class="drawer-box">
-      <div class="flex-row">
-        <strong>Кабинет и корзина</strong>
-        <button class="btn btn-sm" type="button" onclick="closeDrawer()">✕</button>
-      </div>
-
-      <div id="drawer-profile" class="panel" style="padding:16px;">
-        <p style="font-size:13px;">Войдите, чтобы увидеть профиль и баланс.</p>
-      </div>
-
-      <div>
-        <div class="flex-row" style="margin-bottom:10px;">
-          <strong>Корзина</strong>
-          <button class="btn btn-sm" type="button" onclick="loadCart()">Обновить</button>
-        </div>
-        <div id="cart-items" style="display:flex; flex-direction:column; gap:8px;">
-          <p style="color:var(--ink-dim); font-size:13px;">Корзина пуста</p>
-        </div>
-        <button class="btn btn-blue" style="width:100%; margin-top:12px;" type="button" onclick="checkout()">
-          Оформить заказ
-        </button>
-      </div>
-    </aside>
-  </div>
-
-  <div id="notice" class="notice"></div>
-
-  <script>
-    const API = "http://127.0.0.1:8000";
-    const TOKEN_KEY = "dma_token";
-
-    const CHIP_ICON = `<span class="icon-box"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg></span>`;
-
-    const getToken = () => localStorage.getItem(TOKEN_KEY);
-    const setToken = (t) => t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY);
-
-    function notify(msg) {
-      const el = document.getElementById("notice");
-      el.textContent = msg;
-      el.classList.add("show");
-      clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.remove("show"), 3200);
-    }
-
-    function toggleFaq(btn) {
-      const card = btn.parentElement;
-      card.classList.toggle("open");
-      btn.querySelector("span").textContent = card.classList.contains("open") ? "−" : "+";
-    }
-
-    function openAuth(mode = "login") {
-      switchTab(mode);
-      document.getElementById("auth-backdrop").classList.add("open");
-    }
-    function closeAuth() {
-      document.getElementById("auth-backdrop").classList.remove("open");
-    }
-    function switchTab(mode) {
-      const login = mode === "login";
-      document.getElementById("tab-login").classList.toggle("active", login);
-      document.getElementById("tab-reg").classList.toggle("active", !login);
-      document.getElementById("form-login").style.display = login ? "block" : "none";
-      document.getElementById("form-reg").style.display = login ? "none" : "block";
-      document.getElementById("auth-title").textContent = login ? "Вход" : "Создание аккаунта";
-    }
-
-    function openDrawer() {
-      document.getElementById("drawer-backdrop").classList.add("open");
-      if (getToken()) loadCart();
-    }
-    function closeDrawer() {
-      document.getElementById("drawer-backdrop").classList.remove("open");
-    }
-
-    async function api(path, opts = {}) {
-      const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
-      const token = getToken();
-      if (token) headers["Authorization"] = `Bearer ${token}`;
-
-      const res = await fetch(`${API}${path}`, { ...opts, headers });
-      const raw = await res.text();
-      let data = {};
-      try { data = raw ? JSON.parse(raw) : {}; } catch { data = { raw }; }
-
-      if (res.status === 401) {
-        setToken(null);
-        renderUser(null);
-      }
-      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
-      return data;
-    }
-
-    function renderUser(user) {
-      const guest = document.getElementById("auth-guest");
-      const logged = document.getElementById("auth-user");
-      const badgeTxt = document.getElementById("user-badge-text");
-      const box = document.getElementById("drawer-profile");
-
-      if (user) {
-        guest.style.display = "none";
-        logged.style.display = "flex";
-        const name = user.username || `ID ${user.id}`;
-        const bal = user.balance ?? 0;
-        badgeTxt.textContent = `${name} · ${bal}`;
-        box.innerHTML = `<strong>${name}</strong><p>Роль: ${user.role || "user"} · Баланс: ${bal}</p>`;
-      } else {
-        guest.style.display = "flex";
-        logged.style.display = "none";
-        box.innerHTML = `<p style="font-size:13px;">Войдите, чтобы увидеть профиль и баланс.</p>`;
-      }
-    }
-
-    async function fetchMe() {
-      if (!getToken()) return renderUser(null);
-      try {
-        const res = await api("/me");
-        renderUser(res.account || res.user || res);
-      } catch {
-        renderUser(null);
-      }
-    }
-
-    async function submitLogin(e) {
-      e.preventDefault();
-      try {
-        const data = await api("/login", {
-          method: "POST",
-          body: JSON.stringify({
-            login: document.getElementById("in-login").value.trim(),
-            password: document.getElementById("in-pass").value
-          })
-        });
-        setToken(data.access_token);
-        renderUser(data.account || null);
-        await fetchMe();
-        await loadCart();
-        closeAuth();
-        notify("Вход выполнен");
-      } catch (err) {
-        notify(err.message);
-      }
-    }
-
-    async function submitRegister(e) {
-      e.preventDefault();
-      try {
-        await api("/register", {
-          method: "POST",
-          body: JSON.stringify({
-            username: document.getElementById("reg-user").value.trim(),
-            email: document.getElementById("reg-email").value.trim(),
-            password: document.getElementById("reg-pass").value
-          })
-        });
-        notify("Аккаунт создан");
-        switchTab("login");
-      } catch (err) {
-        notify(err.message);
-      }
-    }
-
-    async function logout() {
-      try {
-        if (getToken()) await api("/logout", { method: "POST" });
-      } catch {}
-      setToken(null);
-      renderUser(null);
-      document.getElementById("cart-badge").textContent = "(0)";
-      document.getElementById("cart-items").innerHTML = `<p style="color:var(--ink-dim); font-size:13px;">Вы вышли из аккаунта</p>`;
-      notify("Выход выполнен");
-    }
-
-    function pickList(data, keys) {
-      if (Array.isArray(data)) return data;
-      for (const k of keys) if (Array.isArray(data?.[k])) return data[k];
-      return [];
-    }
-
-    function renderFallbackFirmwares() {
-      const fwGrid = document.getElementById("firmwares-grid");
-      const preset = [
-        { title: "GTA V FIRMWARE", tag: "GTA V Multiplayer", desc: "FiveM, RageMP, Alt:V и другие мультиплееры", price: "5 000" },
-        { title: "EAC / ACE FIRMWARE", tag: "EAC / ACE", desc: "Fortnite, Rust и другие проекты", price: "15 000" },
-        { title: "INTEL VANGUARD", tag: "VGK / ACE Intel", desc: "Для платформ Intel, VALORANT и ACE", price: "20 000" },
-        { title: "AMD VANGUARD", tag: "VGK / ACE AMD", desc: "Для платформ AMD, VALORANT и ACE", price: "22 000" }
-      ];
-      fwGrid.innerHTML = preset.map(p => `
-        <article class="panel">
-          <div>
-            <div class="card-top">
-              <span class="tag tag-cyan">${p.tag}</span>
-              ${CHIP_ICON}
+      <div id="adm-tovary" style="display:none;">
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));">
+          <form class="card" onsubmit="addTovar(event)">
+            <h3 style="margin-bottom:12px;">Добавить товар</h3>
+            <div class="field"><label>Категория</label><select id="at-kat"></select></div>
+            <div class="row2">
+              <div class="field"><label>Название</label><input id="at-name" maxlength="80" required /></div>
+              <div class="field"><label>Вариант</label><input id="at-var" maxlength="80" required /></div>
             </div>
-            <h3>${p.title}</h3>
-            <p>${p.desc}</p>
-          </div>
-          <div class="panel-foot">
-            <span class="cost">${p.price}</span>
-            <a href="#products" class="btn btn-sm">Выбрать</a>
-          </div>
-        </article>
-      `).join("");
+            <div class="field"><label>Описание</label><input id="at-desc" maxlength="200" required /></div>
+            <div class="row3">
+              <div class="field"><label>Метка</label><input id="at-metka" maxlength="80" required /></div>
+              <div class="field"><label>Цена, VC</label><input id="at-price" type="number" min="1" required /></div>
+              <div class="field"><label>Остаток</label><input id="at-kolvo" type="number" min="0" value="10" required /></div>
+            </div>
+            <div class="row2">
+              <div class="field"><label>Плашка (необязательно)</label><input id="at-badge" maxlength="40" placeholder="Лучшее предложение" /></div>
+              <div class="field"><label>Роль в конструкторе</label>
+                <select id="at-konstr"><option value="">— не участвует —</option><option value="osnova">Основа (DMA-карта)</option><option value="dopolnenie">Дополнение</option></select></div>
+            </div>
+            <button class="btn btn-primary btn-block" type="submit">Добавить</button>
+          </form>
+          <div class="card"><h3 style="margin-bottom:12px;">Товары в каталоге</h3><div id="adm-tovary-list" style="max-height:420px; overflow:auto;"></div></div>
+        </div>
+      </div>
+
+      <div id="adm-voprosy" style="display:none;">
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));">
+          <form class="card" onsubmit="addVopros(event)">
+            <h3 style="margin-bottom:12px;">Добавить вопрос</h3>
+            <div class="field"><label>Вопрос</label><textarea id="av-vopros" rows="2" maxlength="300" required></textarea></div>
+            <div class="field"><label>Вариант 1</label><input id="av-v1" maxlength="120" required /></div>
+            <div class="field"><label>Вариант 2</label><input id="av-v2" maxlength="120" required /></div>
+            <div class="field"><label>Правильный ответ</label>
+              <select id="av-right"><option value="1">Вариант 1</option><option value="2">Вариант 2</option><option value="0">Нет правильного (опрос мнений)</option></select></div>
+            <button class="btn btn-primary btn-block" type="submit">Добавить вопрос</button>
+          </form>
+          <div class="card"><div id="admin-vopros-list" style="max-height:420px; overflow:auto;"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <div class="logo" style="margin-bottom:10px;"><span class="logo-mark"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg></span><span>DMA PACK</span></div>
+      <!-- ========== ТЕКСТ В САМОМ НИЗУ САЙТА: меняй две строки ниже ========== -->
+      <p>DMA PACK © 2022 – 2026 · Учебный проект (курсовая работа)</p>
+      <p style="margin-top:6px;">FastAPI + PostgreSQL + HTML/JS</p>
+      <!-- ========== конец текста футера ========== -->
+    </div>
+    <div class="foot-links">
+      <button class="link-btn" type="button" onclick="openInfo('terms')">Пользовательское соглашение ↗</button>
+      <button class="link-btn" type="button" onclick="openInfo('rules')">Правила пользования ↗</button>
+      <button class="link-btn" type="button" onclick="openInfo('cookies')">Политика cookie ↗</button>
+    </div>
+  </div>
+</footer>
+
+<!-- ================= Вход / регистрация ================= -->
+<div id="auth-modal" class="back" onclick="if(event.target===this) closeModal('auth-modal')">
+  <div class="modal">
+    <div class="m-head"><div><h3 id="auth-title">Вход</h3><p>Один аккаунт для магазина, заявок и квиза</p></div><button class="x" type="button" onclick="closeModal('auth-modal')">✕</button></div>
+    <div class="tabs">
+      <button id="tab-login" class="tab on" type="button" onclick="switchTab('login')">Войти</button>
+      <button id="tab-reg" class="tab" type="button" onclick="switchTab('register')">Создать</button>
+    </div>
+    <form id="form-login" onsubmit="submitLogin(event)">
+      <div class="field"><label>Логин или email</label><input id="in-login" required placeholder="login или email" autocomplete="username" /></div>
+      <div class="field"><label>Пароль</label><input id="in-pass" type="password" required placeholder="••••••••" autocomplete="current-password" /></div>
+      <button class="btn btn-primary btn-block" type="submit">Войти в аккаунт</button>
+    </form>
+    <form id="form-reg" style="display:none;" onsubmit="submitRegister(event)">
+      <div class="field"><label>Никнейм</label><input id="reg-user" required maxlength="50" autocomplete="username" /></div>
+      <div class="field"><label>Почта</label><input id="reg-email" type="email" required maxlength="120" placeholder="user@example.com" autocomplete="email" /></div>
+      <div class="row2">
+        <div class="field"><label>Пароль (от 6 символов)</label><input id="reg-pass" type="password" required autocomplete="new-password" /></div>
+        <div class="field"><label>Повторите пароль</label><input id="reg-pass2" type="password" required autocomplete="new-password" /></div>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">Зарегистрироваться</button>
+    </form>
+  </div>
+</div>
+
+<!-- ================= Корзина ================= -->
+<div id="cart-modal" class="back drawer" onclick="if(event.target===this) closeModal('cart-modal')">
+  <div class="modal">
+    <div class="m-head"><div><h3>Корзина</h3><p>Оплата с баланса аккаунта</p></div><button class="x" type="button" onclick="closeModal('cart-modal')">✕</button></div>
+    <div id="cart-items" style="flex:1; overflow:auto;"></div>
+    <div class="total" style="margin-top:14px;"><span class="dim">Итого</span><b id="cart-total">0 VC</b></div>
+    <button class="btn btn-primary btn-block" type="button" onclick="checkout()">Купить</button>
+  </div>
+</div>
+
+<!-- ================= Личный кабинет ================= -->
+<div id="cab-modal" class="back" onclick="if(event.target===this) closeModal('cab-modal')">
+  <div class="modal wide">
+    <div class="m-head"><div><h3>Личный кабинет</h3><p>Профиль, покупки, заявки и поддержка</p></div><button class="x" type="button" onclick="closeModal('cab-modal')">✕</button></div>
+    <div class="tabs" id="cab-tabs"></div>
+    <div id="cab-body"></div>
+  </div>
+</div>
+
+<!-- ================= Конструктор комплекта ================= -->
+<div id="k-modal" class="back" onclick="if(event.target===this) closeModal('k-modal')">
+  <div class="modal wide">
+    <div class="m-head"><div><h3>Соберите свой DMA Pack</h3><p>Выберите основу и нужные компоненты. Мы проверим совместимость и пришлём точный расчёт.</p></div><button class="x" type="button" onclick="closeModal('k-modal')">✕</button></div>
+    <div class="steps" id="k-steps"></div>
+    <div id="k-body"></div>
+  </div>
+</div>
+
+<!-- ================= Заявка на прошивку ================= -->
+<div id="req-modal" class="back" onclick="if(event.target===this) closeModal('req-modal')">
+  <div class="modal">
+    <div class="m-head"><div><h3>Заявка на прошивку</h3><p id="req-sub"></p></div><button class="x" type="button" onclick="closeModal('req-modal')">✕</button></div>
+    <form onsubmit="submitRequest(event)">
+      <div class="row2">
+        <div class="field"><label>Telegram</label><input id="rq-tg" maxlength="64" placeholder="@username" /></div>
+        <div class="field"><label>Discord</label><input id="rq-ds" maxlength="64" placeholder="username" /></div>
+      </div>
+      <p class="dim" style="font-size:12px; margin:-4px 0 12px;">Укажите Telegram или Discord. Достаточно одного контакта.</p>
+      <div class="field"><label>Комментарий (необязательно)</label><textarea id="rq-comment" maxlength="500" placeholder="Игра, модель ПК или особые пожелания"></textarea></div>
+      <button class="btn btn-primary btn-block" type="submit">Отправить заявку</button>
+    </form>
+  </div>
+</div>
+
+<!-- ================= Информационные окна ================= -->
+<div id="info-modal" class="back" onclick="if(event.target===this) closeModal('info-modal')">
+  <div class="modal">
+    <div class="m-head"><h3 id="info-title"></h3><button class="x" type="button" onclick="closeModal('info-modal')">✕</button></div>
+    <div id="info-body" class="prose"></div>
+  </div>
+</div>
+
+<div id="notice" class="notice"></div>
+
+<script>
+  const API = "http://127.0.0.1:8000";
+  const TOKEN_KEY = "dma_token";
+  const FW_CATEGORY = "Прошивки";
+  const STATUS = { novaya: "Новая", v_rabote: "Подтверждена", gotova: "Выполнена", otklonena: "Отклонена" };
+  const state = { user: null, items: [], k: null, sel: null, step: 1, req: null, adminLoaded: false };
+  const ICON = `<svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg>`;
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmt = (n) => `${Number(n || 0).toLocaleString("ru-RU")} VC`;
+  const getToken = () => localStorage.getItem(TOKEN_KEY);
+  const setToken = (t) => t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY);
+  const fmtDate = (d) => { try { return new Date(d).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" }); } catch { return ""; } };
+
+  function notify(msg) {
+    const el = $("notice");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove("show"), 3600);
+  }
+  function openModal(id) { $(id).classList.add("open"); }
+  function closeModal(id) { $(id).classList.remove("open"); }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") document.querySelectorAll(".back.open").forEach(b => b.classList.remove("open"));
+  });
+  function toggleFaq(btn) {
+    const card = btn.parentElement;
+    card.classList.toggle("open");
+    btn.querySelector("span").textContent = card.classList.contains("open") ? "−" : "+";
+  }
+
+  async function api(path, opts = {}) {
+    const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+    const token = getToken();
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    let res;
+    try { res = await fetch(`${API}${path}`, { ...opts, headers }); }
+    catch { throw new Error("Сервер недоступен. Запущен ли uvicorn на 127.0.0.1:8000?"); }
+    const raw = await res.text();
+    let data = {};
+    try { data = raw ? JSON.parse(raw) : {}; } catch { data = { raw }; }
+    if (res.status === 401 && token && path !== "/login") { setToken(null); renderUser(null); }
+    if (!res.ok) {
+      const d = data.detail;
+      throw new Error(Array.isArray(d) ? d.map(x => x.msg).join("; ") : (d || `HTTP ${res.status}`));
     }
+    return data;
+  }
 
-    async function loadCatalog() {
-      const popGrid = document.getElementById("products-grid");
-      const fwGrid = document.getElementById("firmwares-grid");
-      try {
-        const data = await api("/tovars");
-        const items = pickList(data, ["items", "tovars", "products", "data"]);
+  /* ===================== пользователь и вход ===================== */
+  function renderUser(user) {
+    state.user = user;
+    $("auth-guest").style.display = user ? "none" : "flex";
+    $("auth-user").style.display = user ? "flex" : "none";
+    if (user) $("user-badge-text").textContent = `${user.username} · ${fmt(user.balance)}`;
+    const admin = !!user && user.role === "admin";
+    $("admin").style.display = admin ? "block" : "none";
+    $("nav-admin").style.display = admin ? "" : "none";
+    if (admin && !state.adminLoaded) { state.adminLoaded = true; loadAdminAll(); }
+    if (!admin) state.adminLoaded = false;
+    if (!user) renderCart([], 0);
+  }
+  async function fetchMe() {
+    if (!getToken()) { renderUser(null); return null; }
+    try { const u = await api("/me"); renderUser(u); return u; }
+    catch { renderUser(null); return null; }
+  }
 
-        if (!items.length) {
-          popGrid.innerHTML = `<div class="panel"><p>Товаров в каталоге пока нет.</p></div>`;
-          renderFallbackFirmwares();
-          return;
-        }
+  function openAuth(mode = "login") { switchTab(mode); openModal("auth-modal"); }
+  function switchTab(mode) {
+    const login = mode === "login";
+    $("tab-login").classList.toggle("on", login);
+    $("tab-reg").classList.toggle("on", !login);
+    $("form-login").style.display = login ? "block" : "none";
+    $("form-reg").style.display = login ? "none" : "block";
+    $("auth-title").textContent = login ? "Вход" : "Создание аккаунта";
+  }
+  async function submitLogin(e) {
+    e.preventDefault();
+    try {
+      const data = await api("/login", { method: "POST", body: JSON.stringify({ login: $("in-login").value.trim(), password: $("in-pass").value }) });
+      setToken(data.access_token);
+      renderUser(data.account);
+      await fetchMe();
+      await loadCart();
+      closeModal("auth-modal");
+      notify("Вход выполнен");
+    } catch (err) { notify(err.message); }
+  }
+  async function submitRegister(e) {
+    e.preventDefault();
+    const p1 = $("reg-pass").value, p2 = $("reg-pass2").value;
+    if (p1.length < 6) return notify("Пароль: минимум 6 символов");
+    if (p1 !== p2) return notify("Пароли не совпадают");
+    const username = $("reg-user").value.trim();
+    try {
+      await api("/register", { method: "POST", body: JSON.stringify({
+        username, email: $("reg-email").value.trim(), password: p1
+      }) });
+      notify("Аккаунт создан. Теперь войдите");
+      $("in-login").value = username;
+      $("in-pass").value = "";
+      switchTab("login");
+    } catch (err) { notify(err.message); }
+  }
+  async function logout() {
+    try { if (getToken()) await api("/logout", { method: "POST" }); } catch {}
+    setToken(null);
+    renderUser(null);
+    closeModal("cab-modal");
+    notify("Вы вышли из аккаунта");
+  }
 
-        popGrid.innerHTML = items.map(it => {
-          const id = it.opredelenii_tovar_id ?? it.variant_id ?? it.id;
-          const title = it.nazvanie || it.name || "Комплект DMA";
-          const desc = it.opisanie || it.metka || "";
-          const price = it.price ?? "";
-          return `
-            <article class="panel">
-              <div>
-                <div class="card-top">
-                  <span class="tag">${it.kategori_name || it.metka || "DMA"}</span>
-                  ${CHIP_ICON}
-                </div>
-                <h3>${title}</h3>
-                <p>${desc}</p>
-              </div>
-              <div class="panel-foot">
-                <span class="cost">${price !== "" ? `${price}` : "По запросу"}</span>
-                <button class="btn btn-blue btn-sm" type="button" onclick="addCart(${id})">Приобрести</button>
-              </div>
-            </article>
-          `;
-        }).join("");
+  /* ===================== каталог ===================== */
+  function groupItems(items) {
+    const map = new Map();
+    for (const it of items) {
+      if (!map.has(it.tovar_id)) map.set(it.tovar_id, { ...it, variants: [] });
+      map.get(it.tovar_id).variants.push(it);
+    }
+    return [...map.values()];
+  }
 
-        const variants = [];
-        items.forEach(it => {
-          if (Array.isArray(it.variants) && it.variants.length) {
-            it.variants.forEach(v => variants.push({
-              id: v.id,
-              title: v.name,
-              tag: v.metka || it.nazvanie || "Firmware",
-              desc: it.nazvanie || "",
-              price: v.price
-            }));
-          } else {
-            variants.push({
-              id: it.opredelenii_tovar_id ?? it.variant_id ?? it.id,
-              title: it.name || it.nazvanie || "Прошивка",
-              tag: it.metka || "DMA",
-              desc: it.opisanie || "",
-              price: it.price
-            });
-          }
-        });
+  async function loadCatalog() {
+    try {
+      const data = await api("/tovars");
+      state.items = data.items || [];
+      renderCatalog();
+      if (state.user && state.user.role === "admin") renderAdminTovary();
+    } catch (err) {
+      $("products-grid").innerHTML = `<div class="card"><p>Ошибка загрузки каталога: ${esc(err.message)}</p></div>`;
+      $("firmwares-grid").innerHTML = "";
+    }
+  }
 
-        fwGrid.innerHTML = variants.map(v => `
-          <article class="panel">
+  function renderCatalog() {
+    const groups = groupItems(state.items);
+    const products = groups.filter(g => g.kategori_name !== FW_CATEGORY);
+    const firmwares = groups.filter(g => g.kategori_name === FW_CATEGORY);
+
+    $("products-grid").innerHTML = products.length ? products.map(g => {
+      const min = Math.min(...g.variants.map(v => v.price));
+      return `
+        <article class="p-card ${g.badge ? "hot" : ""}">
+          ${g.badge ? `<span class="ribbon">${esc(g.badge)}</span>` : ""}
+          <div class="p-top"><span class="tag">${esc(g.kategori_name || "DMA")}</span>${ICON}</div>
+          <h3>${esc(g.nazvanie)}</h3>
+          <p>${esc(g.opisanie)}</p>
+          <div class="price">от ${fmt(min)}</div>
+          <div class="variants">
+            ${g.variants.map(v => `
+              <div class="v-row">
+                <div><b>${esc(v.variant_name)}</b><small>${v.kolvo > 0 ? `В наличии: ${v.kolvo}` : "Нет в наличии"}</small></div>
+                <div class="v-act"><span>${fmt(v.price)}</span>
+                  <button class="btn btn-primary btn-xs" type="button" ${v.kolvo > 0 ? "" : "disabled"} onclick="addCart(${Number(v.variant_id)})">В корзину</button></div>
+              </div>`).join("")}
+          </div>
+        </article>`;
+    }).join("") : `<div class="card"><p>Товаров в каталоге пока нет.</p></div>`;
+
+    const fwVariants = firmwares.flatMap(g => g.variants);
+    $("firmwares-grid").innerHTML = fwVariants.length ? fwVariants.map(v => `
+      <article class="p-card fw-card">
+        <div class="p-top"><span class="tag">${esc(v.metka || "Firmware")}</span>${ICON}</div>
+        <h3>${esc(v.variant_name)}</h3>
+        <p>${esc(v.opisanie)}</p>
+        <div class="price">${fmt(v.price)}</div>
+        <div class="btns" style="margin-top:auto;">
+          <button class="btn btn-primary btn-sm" type="button" onclick="openRequest(${Number(v.variant_id)})">Оставить заявку</button>
+          <button class="btn btn-sm" type="button" ${v.kolvo > 0 ? "" : "disabled"} onclick="addCart(${Number(v.variant_id)})">В корзину</button>
+        </div>
+      </article>`).join("") : `<div class="card"><p>Прошивок пока нет.</p></div>`;
+  }
+
+  async function loadStats() {
+    try {
+      const s = await api("/stats");
+      document.querySelectorAll("[data-stat]").forEach(el => countTo(el, Number(s[el.dataset.stat]) || 0));
+    } catch {}
+  }
+  function countTo(el, target) {
+    const t0 = performance.now(), dur = 900;
+    function step(t) {
+      const k = Math.min(1, (t - t0) / dur);
+      el.textContent = Math.round(target * k).toLocaleString("ru-RU");
+      if (k < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* ===================== корзина ===================== */
+  function openDrawer() { openModal("cart-modal"); loadCart(); }
+  async function addCart(id) {
+    if (!getToken()) { openAuth("login"); notify("Сначала войдите в аккаунт"); return; }
+    try {
+      await api("/korzina/dobavit", { method: "POST", body: JSON.stringify({ variant_id: id, kolvo: 1 }) });
+      notify("Добавлено в корзину");
+      await loadCart();
+    } catch (err) { notify(err.message); }
+  }
+  async function loadCart() {
+    if (!getToken()) { renderCart([], 0); return; }
+    try { const d = await api("/korzina"); renderCart(d.items || [], d.itogo || 0); }
+    catch (err) { $("cart-items").innerHTML = `<p class="dim">${esc(err.message)}</p>`; }
+  }
+  function renderCart(rows, itogo) {
+    $("cart-badge").textContent = rows.reduce((s, r) => s + (Number(r.kolvo) || 0), 0);
+    $("cart-total").textContent = fmt(itogo);
+    $("cart-items").innerHTML = rows.length ? rows.map(r => `
+      <div class="row">
+        <div><div class="t">${esc(r.nazvanie)}</div><div class="s">${esc(r.variant_name)} · ${fmt(r.price)} × ${Number(r.kolvo)}</div></div>
+        <div style="text-align:right;"><b>${fmt(r.summa)}</b><br><button class="btn btn-danger btn-xs" type="button" style="margin-top:6px;" onclick="removeFromCart(${Number(r.variant_id)})">Убрать</button></div>
+      </div>`).join("") : `<p class="dim">${getToken() ? "Корзина пуста" : "Войдите, чтобы пользоваться корзиной"}</p>`;
+  }
+  async function removeFromCart(id) {
+    try { await api(`/korzina/${id}`, { method: "DELETE" }); await loadCart(); }
+    catch (err) { notify(err.message); }
+  }
+  async function checkout() {
+    if (!getToken()) { closeModal("cart-modal"); openAuth("login"); return; }
+    try {
+      const r = await api("/korzina/kupit", { method: "POST" });
+      notify(`Заказ №${r.zakaz_id} оформлен. Списано ${fmt(r.itogo)}`);
+      await fetchMe(); await loadCart(); await loadCatalog(); loadStats();
+    } catch (err) { notify(err.message); }
+  }
+
+  /* ===================== конструктор комплекта ===================== */
+  async function openConstructor() {
+    if (!getToken()) { openAuth("login"); notify("Войдите, чтобы собрать комплект"); return; }
+    try { state.k = await api("/konstruktor"); } catch (err) { notify(err.message); return; }
+    state.sel = { base: null, extra: new Set() };
+    state.step = 1;
+    openModal("k-modal");
+    renderK();
+  }
+  const kAll = () => [...state.k.osnova, ...state.k.dopolnenie];
+  function kTotal() {
+    let t = 0;
+    for (const v of kAll()) {
+      if (v.variant_id === state.sel.base || state.sel.extra.has(v.variant_id)) t += v.price;
+    }
+    return t;
+  }
+  function kChoice(v, selected, onclick, type) {
+    return `<button type="button" class="choice ${selected ? "sel" : ""}" onclick="${onclick}">
+      <span class="check">${selected ? "✓" : (type === "extra" ? "+" : "")}</span>
+      <b>${esc(v.nazvanie)}${v.badge ? `<span class="badge-mini">${esc(v.badge)}</span>` : ""}</b>
+      <small>${esc(v.variant_name)} · ${esc(v.opisanie)}</small>
+      <span class="cp">${type === "extra" ? "+" : ""}${fmt(v.price)}</span>
+    </button>`;
+  }
+  function renderK() {
+    const st = state.step;
+    $("k-steps").innerHTML = ["Основа", "Комплект", "Расчёт"].map((n, i) =>
+      `<div class="step ${st === i + 1 ? "on" : ""} ${st > i + 1 ? "done" : ""}"><b>${st > i + 1 ? "✓" : i + 1}</b>${n}</div>`).join("");
+    let html = "";
+    if (st === 1) {
+      html = state.k.osnova.length
+        ? `<p class="dim" style="margin-bottom:10px;">1. Выберите DMA-карту</p>
+           <div class="choices">${state.k.osnova.map(v => kChoice(v, state.sel.base === v.variant_id, `kPickBase(${Number(v.variant_id)})`, "base")).join("")}</div>
+           <button class="btn btn-primary btn-block" type="button" ${state.sel.base ? "" : "disabled"} onclick="kGo(2)">Продолжить →</button>`
+        : `<p class="dim">Администратор ещё не добавил DMA-карты для конструктора.</p>`;
+    } else if (st === 2) {
+      html = `<p class="dim" style="margin-bottom:10px;">2. Дополните комплект (необязательно)</p>
+        <div class="choices">${state.k.dopolnenie.map(v => kChoice(v, state.sel.extra.has(v.variant_id), `kToggleExtra(${Number(v.variant_id)})`, "extra")).join("") || `<p class="dim">Дополнений пока нет.</p>`}</div>
+        <div class="total"><span class="dim">Предварительная стоимость</span><b>${fmt(kTotal())}</b></div>
+        <div class="nav-btns"><button class="btn" type="button" onclick="kGo(1)">Назад</button><button class="btn btn-primary" type="button" onclick="kGo(3)">Продолжить →</button></div>`;
+    } else {
+      const picked = kAll().filter(v => v.variant_id === state.sel.base || state.sel.extra.has(v.variant_id));
+      html = `<div class="total"><div>${picked.map(v => `<div style="font-size:13px;">${esc(v.nazvanie)} — ${esc(v.variant_name)} <span class="dim">· ${fmt(v.price)}</span></div>`).join("")}
+          <div class="dim" style="font-size:12px; margin-top:6px;">Доставка рассчитывается отдельно после подтверждения адреса.</div></div><b>${fmt(kTotal())}</b></div>
+        <form onsubmit="kSubmit(event)">
+          <div class="row2">
+            <div class="field"><label>Страна</label><input id="k-strana" value="Россия" maxlength="60" required /></div>
+            <div class="field"><label>Адрес доставки</label><input id="k-adres" maxlength="200" required placeholder="Город, улица, дом, индекс" /></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label>Telegram</label><input id="k-tg" maxlength="64" placeholder="@username" /></div>
+            <div class="field"><label>Discord</label><input id="k-ds" maxlength="64" placeholder="username" /></div>
+          </div>
+          <p class="dim" style="font-size:12px; margin:-4px 0 12px;">Укажите Telegram или Discord. Достаточно одного контакта.</p>
+          <div class="field"><label>Комментарий (необязательно)</label><textarea id="k-comment" maxlength="500" placeholder="Игра, модель ПК или особые пожелания"></textarea></div>
+          <p class="dim" style="font-size:12px; text-align:center; margin-bottom:12px;">Оплата сейчас не требуется: вы получите готовый состав, точную цену и проверку совместимости.</p>
+          <div class="nav-btns"><button class="btn" type="button" onclick="kGo(2)">Назад</button><button class="btn btn-primary" type="submit">Подобрать мой комплект →</button></div>
+        </form>`;
+    }
+    $("k-body").innerHTML = html;
+  }
+  function kPickBase(id) { state.sel.base = id; renderK(); }
+  function kToggleExtra(id) { state.sel.extra.has(id) ? state.sel.extra.delete(id) : state.sel.extra.add(id); renderK(); }
+  function kGo(n) { state.step = n; renderK(); }
+  async function kSubmit(e) {
+    e.preventDefault();
+    try {
+      const r = await api("/zayavki", { method: "POST", body: JSON.stringify({
+        tip: "komplekt", items: [state.sel.base, ...state.sel.extra],
+        strana: $("k-strana").value, adres: $("k-adres").value,
+        telegram: $("k-tg").value, discord: $("k-ds").value, kommentarii: $("k-comment").value
+      }) });
+      closeModal("k-modal");
+      notify(`Заявка №${r.zayavka_id} отправлена. Расчёт: ${fmt(r.itogo)}`);
+      loadStats();
+      openCabinet("zayavki");
+    } catch (err) { notify(err.message); }
+  }
+
+  /* ===================== заявка на прошивку ===================== */
+  function openRequest(variantId) {
+    if (!getToken()) { openAuth("login"); notify("Войдите, чтобы оставить заявку"); return; }
+    const v = state.items.find(i => i.variant_id === variantId);
+    if (!v) return;
+    state.req = v;
+    $("req-sub").textContent = `${v.variant_name} · ${fmt(v.price)}`;
+    openModal("req-modal");
+  }
+  async function submitRequest(e) {
+    e.preventDefault();
+    try {
+      const r = await api("/zayavki", { method: "POST", body: JSON.stringify({
+        tip: "proshivka", items: [state.req.variant_id],
+        telegram: $("rq-tg").value, discord: $("rq-ds").value, kommentarii: $("rq-comment").value
+      }) });
+      closeModal("req-modal");
+      e.target.reset();
+      notify(`Заявка №${r.zayavka_id} отправлена`);
+      loadStats();
+      openCabinet("zayavki");
+    } catch (err) { notify(err.message); }
+  }
+
+  /* ===================== личный кабинет ===================== */
+  const CAB_TABS = [["profil", "Профиль"], ["pokupki", "Покупки"], ["zayavki", "Заявки"], ["podderzhka", "Поддержка"]];
+  function openCabinet(tab = "profil") {
+    if (!state.user) { openAuth("login"); return; }
+    openModal("cab-modal");
+    cabTab(tab);
+  }
+  async function cabTab(tab) {
+    $("cab-tabs").innerHTML = CAB_TABS.map(([k, n]) => `<button type="button" class="tab ${k === tab ? "on" : ""}" onclick="cabTab('${k}')">${n}</button>`).join("");
+    $("cab-body").innerHTML = `<p class="dim">Загрузка…</p>`;
+    try { await CAB[tab](); } catch (err) { $("cab-body").innerHTML = `<p class="dim">${esc(err.message)}</p>`; }
+  }
+  const CAB = {
+    async profil() {
+      const u = await fetchMe();
+      if (!u) throw new Error("Войдите заново");
+      $("cab-body").innerHTML = `
+        <div class="info-grid">
+          <div><span>Логин</span>${esc(u.username)}</div><div><span>Почта</span>${esc(u.email)}</div>
+          <div><span>Роль</span>${esc(u.role)}</div><div><span>Баланс</span><b>${fmt(u.balance)}</b></div>
+        </div>
+        <h3 style="margin:18px 0 6px;">Пополнить баланс</h3>
+        <p class="dim" style="font-size:12.5px; margin-bottom:10px;">Демо-оплата: платёж эмулируется, данные карты нигде не сохраняются.</p>
+        <form onsubmit="popolnit(event)">
+          <div class="field"><label>Номер карты (16 цифр)</label><input id="pay-card" inputmode="numeric" maxlength="19" required placeholder="0000 0000 0000 0000" oninput="fmtCard(this)" autocomplete="cc-number" /></div>
+          <div class="row3">
+            <div class="field"><label>Срок (ММ/ГГ)</label><input id="pay-srok" inputmode="numeric" maxlength="5" required placeholder="ММ/ГГ" oninput="fmtSrok(this)" autocomplete="cc-exp" /></div>
+            <div class="field"><label>CVV</label><input id="pay-cvv" type="password" maxlength="3" inputmode="numeric" required placeholder="123" oninput="onlyDigits(this)" autocomplete="cc-csc" /></div>
+            <div class="field"><label>Сумма, VC</label><input id="pay-sum" type="number" min="1" max="100000" required value="1000" /></div>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Пополнить</button>
+        </form>`;
+    },
+    async pokupki() {
+      const d = await api("/kabinet");
+      const rows = d.pokupki || [];
+      $("cab-body").innerHTML = `<p class="dim" style="margin-bottom:12px;">Баланс: <b style="color:#fff;">${fmt(d.user.balance)}</b></p>` +
+        (rows.length ? rows.map(r => `<div class="row"><div><div class="t">${esc(r.nazvanie)} — ${esc(r.variant)}</div>
+          <div class="s">Заказ №${Number(r.zakaz_id)} · ${Number(r.kolvo)} × ${fmt(r.price)}</div></div><b>${fmt(r.summa)}</b></div>`).join("") : `<p class="dim">Покупок пока нет.</p>`);
+    },
+    async zayavki() {
+      const d = await api("/zayavki");
+      const rows = d.zayavki || [];
+      $("cab-body").innerHTML = rows.length ? rows.map(z => `<div class="row"><div>
+          <div class="t">Заявка №${Number(z.id)} · ${z.tip === "komplekt" ? "Комплект" : "Прошивка"} <span class="dim" style="font-weight:400;">· ${fmtDate(z.created_at)}</span></div>
+          <div class="s">${esc(z.sostav || "")}</div>
+          <div class="s">Расчёт: ${fmt(z.symma_price)}</div>
+          ${z.otvet ? `<div class="s" style="color:#c6ccff; margin-top:6px;">Ответ администратора: ${esc(z.otvet)}</div>` : ""}</div>
+          <span class="chip ${esc(z.status)}">${esc(STATUS[z.status] || z.status)}</span></div>`).join("")
+        : `<p class="dim">Заявок пока нет. Соберите комплект или оставьте заявку на прошивку.</p>`;
+    },
+    async podderzhka() {
+      const d = await api("/tiketi");
+      const rows = d.tiketi || [];
+      $("cab-body").innerHTML = `
+        <form onsubmit="sendTiket(event)" style="margin-bottom:14px;">
+          <div class="field"><label>Тема</label><input id="tk-tema" maxlength="100" required /></div>
+          <div class="field"><label>Сообщение</label><textarea id="tk-msg" required></textarea></div>
+          <button class="btn btn-primary btn-block" type="submit">Создать тикет</button>
+        </form>` +
+        (rows.length ? rows.map(t => `<div class="row"><div><div class="t">#${Number(t.id)} ${esc(t.tema)}</div>
+          <div class="s">${esc(t.soobshenie)}</div>
+          ${t.otvet ? `<div class="s" style="color:#c6ccff; margin-top:6px;">Ответ: ${esc(t.otvet)}</div>` : ""}</div>
+          <span class="chip ${t.status === "zakryt" ? "gotova" : "novaya"}">${t.status === "zakryt" ? "Закрыт" : "Открыт"}</span></div>`).join("") : `<p class="dim">Тикетов пока нет.</p>`);
+    }
+  };
+  // маски ввода: номер карты «0000 0000 0000 0000», срок «ММ/ГГ», CVV только цифры
+  function fmtCard(el) {
+    const d = el.value.replace(/\D/g, "").slice(0, 16);
+    el.value = d.replace(/(.{4})/g, "$1 ").trim();
+  }
+  function fmtSrok(el) {
+    let d = el.value.replace(/\D/g, "").slice(0, 4);
+    if (d.length === 1 && d > "1") d = "0" + d;
+    el.value = d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+  }
+  function onlyDigits(el) { el.value = el.value.replace(/\D/g, ""); }
+  async function popolnit(e) {
+    e.preventDefault();
+    try {
+      const r = await api("/oplata/popolnit", { method: "POST", body: JSON.stringify({
+        nomer_karty: $("pay-card").value.replace(/\s/g, ""), srok: $("pay-srok").value.trim(),
+        cvv: $("pay-cvv").value, summa: Number($("pay-sum").value)
+      }) });
+      notify(`Баланс пополнен: ${fmt(r.balance)}`);
+      await cabTab("profil");
+    } catch (err) { notify(err.message); }
+  }
+  async function sendTiket(e) {
+    e.preventDefault();
+    try {
+      await api("/tiketi", { method: "POST", body: JSON.stringify({ tema: $("tk-tema").value, soobshenie: $("tk-msg").value }) });
+      notify("Тикет создан");
+      await cabTab("podderzhka");
+    } catch (err) { notify(err.message); }
+  }
+
+  /* ===================== квиз XZOL ===================== */
+  const quiz = { list: [], i: 0, answers: [], locked: false, active: false };
+  const quizEl = () => $("quiz");
+
+  function quizIntro(text) {
+    quiz.active = false;
+    quizEl().innerHTML = `<div style="text-align:center; display:flex; flex-direction:column; gap:14px; align-items:center;">
+      <p class="dim">${esc(text || "Ответь на несколько вопросов о DMA. Выбирай мышкой или клавишами 1 и 2.")}</p>
+      <button class="btn btn-primary" type="button" onclick="startQuiz()">Начать</button></div>`;
+  }
+  async function startQuiz() {
+    if (!getToken()) { openAuth("login"); notify("Войдите в аккаунт, чтобы пройти квиз"); return; }
+    try {
+      const data = await api("/xzol/voprosy");
+      quiz.list = data.voprosy || [];
+      if (!quiz.list.length) return quizIntro("Вопросов пока нет. Загляните позже.");
+      quiz.i = 0; quiz.answers = []; quiz.locked = false; quiz.active = true;
+      renderQuestion();
+    } catch (err) { notify(err.message); }
+  }
+  function renderQuestion() {
+    const q = quiz.list[quiz.i];
+    quizEl().innerHTML = `
+      <div class="quiz-meta">Вопрос ${quiz.i + 1} из ${quiz.list.length}</div>
+      <div class="quiz-q">${esc(q.vopros)}</div>
+      <div class="quiz-opts">
+        <button class="quiz-opt" id="opt-1" type="button" onclick="answerQuiz(1)"><span class="quiz-key">1</span>${esc(q.variant1)}<span class="pct"></span></button>
+        <button class="quiz-opt" id="opt-2" type="button" onclick="answerQuiz(2)"><span class="quiz-key">2</span>${esc(q.variant2)}<span class="pct"></span></button>
+      </div>
+      <div class="quiz-verdict" id="quiz-verdict"></div>
+      <div class="quiz-foot" id="quiz-foot"><span>Нажми на карточку или клавишу <span class="kbd">1</span> / <span class="kbd">2</span></span></div>`;
+  }
+  async function answerQuiz(choice) {
+    if (!quiz.active || quiz.locked) return;
+    quiz.locked = true;
+    const q = quiz.list[quiz.i];
+    try {
+      const r = await api("/xzol/otvet", { method: "POST", body: JSON.stringify({ vopros_id: q.id, vybor: choice }) });
+      quiz.answers.push({ q, choice, right: r.pravilnyi, ok: r.pravilno, p1: r.procent1, p2: r.procent2 });
+      $("opt-1").disabled = true; $("opt-2").disabled = true;
+      [1, 2].forEach(n => {
+        const btn = $("opt-" + n), pct = n === 1 ? r.procent1 : r.procent2;
+        btn.querySelector(".pct").innerHTML = `${pct}% выбрали этот вариант<div class="quiz-bar"><i style="width:${pct}%"></i></div>`;
+        if (r.pravilnyi === n) btn.classList.add("right");
+        else if (choice === n && r.pravilnyi !== 0) btn.classList.add("wrong");
+      });
+      const verdict = $("quiz-verdict");
+      if (r.pravilnyi === 0) verdict.textContent = "Это опрос мнений: правильного ответа нет";
+      else if (r.pravilno) { verdict.textContent = "Верно!"; verdict.classList.add("ok"); }
+      else { verdict.textContent = "Неверно"; verdict.classList.add("bad"); }
+      const last = quiz.i === quiz.list.length - 1;
+      $("quiz-foot").innerHTML = `<button class="btn btn-primary" type="button" onclick="nextQuiz()">${last ? "Итоги" : "Продолжить"}</button><span><span class="kbd">Enter</span> — продолжить</span>`;
+    } catch (err) { quiz.locked = false; notify(err.message); }
+  }
+  function nextQuiz() {
+    if (!quiz.active || !quiz.locked) return;
+    quiz.locked = false;
+    quiz.i++;
+    if (quiz.i >= quiz.list.length) return renderRecap();
+    renderQuestion();
+  }
+  function renderRecap() {
+    quiz.active = false;
+    const graded = quiz.answers.filter(a => a.right !== 0);
+    const okCount = graded.filter(a => a.ok).length;
+    const rows = quiz.answers.map(a => {
+      const mine = a.choice === 1 ? a.q.variant1 : a.q.variant2;
+      const right = a.right === 1 ? a.q.variant1 : a.q.variant2;
+      let mark, extra;
+      if (a.right === 0) { mark = `<span class="recap-neutral">ОПРОС</span>`; extra = `Твой выбор: ${esc(mine)} · ${a.choice === 1 ? a.p1 : a.p2}% выбрали так же`; }
+      else if (a.ok) { mark = `<span class="recap-ok">✓ ВЕРНО</span>`; extra = `Твой ответ: ${esc(mine)}`; }
+      else { mark = `<span class="recap-bad">✗ НЕВЕРНО</span>`; extra = `Твой ответ: ${esc(mine)} · Правильно: ${esc(right)}`; }
+      return `<div class="row"><div><div class="t">${esc(a.q.vopros)}</div><div class="s">${extra}</div></div>${mark}</div>`;
+    }).join("");
+    quizEl().innerHTML = `<div class="quiz-meta">Итоги</div>
+      <div class="quiz-q">${graded.length ? `Правильных ответов: ${okCount} из ${graded.length}` : "Спасибо за участие!"}</div>
+      <div>${rows}</div>
+      <div class="quiz-foot"><button class="btn btn-primary" type="button" onclick="startQuiz()">Играть снова</button></div>`;
+  }
+  document.addEventListener("keydown", (e) => {
+    if (!quiz.active || document.querySelector(".back.open")) return;
+    const tag = (e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
+    if (e.key === "1" || e.key === "2") { e.preventDefault(); answerQuiz(Number(e.key)); }
+    else if (e.key === "Enter" && quiz.locked) { e.preventDefault(); nextQuiz(); }
+  });
+
+  /* ===================== админка ===================== */
+  function adminTab(name) {
+    const names = ["zayavki", "tikety", "tovary", "voprosy"];
+    names.forEach(n => $("adm-" + n).style.display = n === name ? "block" : "none");
+    document.querySelectorAll("#admin-tabs .tab").forEach((b, i) => b.classList.toggle("on", names[i] === name));
+  }
+  function loadAdminAll() { loadAdminZayavki(); loadAdminTikety(); loadKategorii(); renderAdminTovary(); loadAdminVoprosy(); }
+
+  async function loadAdminZayavki() {
+    const box = $("adm-zayavki-list");
+    try {
+      const d = await api("/zayavki");
+      const rows = d.zayavki || [];
+      box.innerHTML = rows.length ? rows.map(z => `
+        <div class="row" style="flex-direction:column; gap:10px;">
+          <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; width:100%;">
+            <div style="flex:1; min-width:240px;">
+              <div class="t">№${Number(z.id)} · ${z.tip === "komplekt" ? "Комплект" : "Прошивка"} · ${esc(z.username)} <span class="dim" style="font-weight:400;">· ${fmtDate(z.created_at)}</span></div>
+              <div class="s">${esc(z.sostav || "")}</div>
+              <div class="s">Расчёт: ${fmt(z.symma_price)}${z.telegram ? ` · TG: ${esc(z.telegram)}` : ""}${z.discord ? ` · DS: ${esc(z.discord)}` : ""}</div>
+              ${z.adres ? `<div class="s">${esc(z.strana)}, ${esc(z.adres)}</div>` : ""}
+              ${z.kommentarii ? `<div class="s">Комментарий клиента: ${esc(z.kommentarii)}</div>` : ""}
+            </div>
+            <span class="chip ${esc(z.status)}" style="align-self:flex-start;">${esc(STATUS[z.status] || z.status)}</span>
+          </div>
+          <textarea id="zr-${Number(z.id)}" maxlength="1000" placeholder="Ответ пользователю (увидит в кабинете, необязательно)" style="width:100%; min-height:56px; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:#080a13; outline:none; resize:vertical;">${esc(z.otvet || "")}</textarea>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" type="button" onclick="setZ(${Number(z.id)}, 'v_rabote')">Подтвердить</button>
+            <button class="btn btn-sm" type="button" onclick="setZ(${Number(z.id)}, 'gotova')">Выполнена</button>
+            <button class="btn btn-danger btn-sm" type="button" onclick="setZ(${Number(z.id)}, 'otklonena')">Отклонить</button>
+          </div>
+        </div>`).join("") : `<p class="dim">Заявок пока нет</p>`;
+    } catch (err) { box.innerHTML = `<p class="dim">${esc(err.message)}</p>`; }
+  }
+  async function setZ(id, status) {
+    try {
+      await api(`/zayavki/${id}/status`, { method: "PUT", body: JSON.stringify({ status, otvet: $("zr-" + id).value }) });
+      notify(`Заявка №${id}: ${STATUS[status]}`);
+      loadAdminZayavki();
+    } catch (err) { notify(err.message); }
+  }
+
+  async function loadAdminTikety() {
+    const box = $("adm-tikety-list");
+    try {
+      const d = await api("/tiketi");
+      const rows = d.tiketi || [];
+      box.innerHTML = rows.length ? rows.map(t => `
+        <div class="row" style="flex-direction:column; gap:10px;">
+          <div style="display:flex; justify-content:space-between; gap:12px; width:100%;">
             <div>
-              <div class="card-top">
-                <span class="tag tag-cyan">${v.tag}</span>
-                ${CHIP_ICON}
-              </div>
-              <h3>${v.title}</h3>
-              <p>${v.desc}</p>
+              <div class="t">#${Number(t.id)} · ${esc(t.tema)} <span class="dim" style="font-weight:400;">· ${esc(t.username || "")} · ${fmtDate(t.created_at)}</span></div>
+              <div class="s" style="color:var(--ink);">${esc(t.soobshenie)}</div>
             </div>
-            <div class="panel-foot">
-              <span class="cost">${v.price !== undefined ? `${v.price}` : "—"}</span>
-              <button class="btn btn-sm" type="button" onclick="addCart(${v.id})">В корзину</button>
-            </div>
-          </article>
-        `).join("");
-      } catch (err) {
-        popGrid.innerHTML = `<div class="panel"><p>Ошибка загрузки каталога: ${err.message}</p></div>`;
-        renderFallbackFirmwares();
-      }
-    }
-
-    async function addCart(id) {
-      if (!getToken()) {
-        openAuth("login");
-        notify("Сначала войдите в аккаунт");
-        return;
-      }
-      try {
-        await api("/korzina/dobavit", {
-          method: "POST",
-          body: JSON.stringify({ opredelenii_tovar_id: id, kolvo: 1 })
-        });
-        notify("Добавлено в корзину");
-        await loadCart();
-      } catch (err) {
-        notify(err.message);
-      }
-    }
-
-    async function loadCart() {
-      const list = document.getElementById("cart-items");
-      if (!getToken()) {
-        document.getElementById("cart-badge").textContent = "(0)";
-        return;
-      }
-      try {
-        const data = await api("/korzina");
-        const rows = pickList(data, ["items", "korzina", "cart", "data"]);
-        const count = rows.reduce((s, r) => s + (Number(r.kolvo) || 1), 0);
-        document.getElementById("cart-badge").textContent = `(${count})`;
-        if (!rows.length) {
-          list.innerHTML = `<p style="color:var(--ink-dim); font-size:13px;">Корзина пуста</p>`;
-          return;
-        }
-        list.innerHTML = rows.map(r => `
-          <div class="cart-row">
-            <span>${r.name || r.nazvanie || `#${r.opredelenii_tovar_id ?? r.id}`}</span>
-            <span>x${r.kolvo ?? 1}</span>
+            <span class="chip ${t.status === "zakryt" ? "gotova" : "novaya"}" style="align-self:flex-start;">${t.status === "zakryt" ? "Закрыт" : "Открыт"}</span>
           </div>
-        `).join("");
-      } catch (err) {
-        list.innerHTML = `<p style="color:#fca5a5; font-size:13px;">${err.message}</p>`;
-      }
-    }
+          ${t.otvet ? `<div class="s" style="color:#c6ccff;">Ваш ответ: ${esc(t.otvet)}</div>` : ""}
+          ${t.status !== "zakryt" ? `
+            <textarea id="tr-${Number(t.id)}" maxlength="2000" placeholder="Ответ пользователю" style="width:100%; min-height:56px; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:#080a13; outline:none; resize:vertical;"></textarea>
+            <div><button class="btn btn-primary btn-sm" type="button" onclick="answerTiket(${Number(t.id)})">Ответить и закрыть</button></div>` : ""}
+        </div>`).join("") : `<p class="dim">Тикетов пока нет</p>`;
+    } catch (err) { box.innerHTML = `<p class="dim">${esc(err.message)}</p>`; }
+  }
+  async function answerTiket(id) {
+    const text = $("tr-" + id).value.trim();
+    if (!text) return notify("Напишите ответ");
+    try {
+      await api(`/tiketi/${id}/otvet`, { method: "POST", body: JSON.stringify({ otvet: text }) });
+      notify(`Ответ на тикет #${id} отправлен`);
+      loadAdminTikety();
+    } catch (err) { notify(err.message); }
+  }
 
-    async function checkout() {
-      if (!getToken()) return openAuth("login");
-      try {
-        const res = await api("/zakaz/oformit", { method: "POST" });
-        notify(res.message || "Заказ оформлен");
-        await fetchMe();
-        await loadCart();
-      } catch (err) {
-        notify(err.message);
-      }
-    }
+  async function loadKategorii() {
+    try {
+      const d = await api("/kategorii");
+      $("at-kat").innerHTML = (d.items || []).map(k => `<option value="${Number(k.id)}">${esc(k.name)}</option>`).join("");
+    } catch {}
+  }
+  function renderAdminTovary() {
+    const groups = groupItems(state.items);
+    $("adm-tovary-list").innerHTML = groups.length ? groups.map(g => `
+      <div class="row"><div><div class="t">${esc(g.nazvanie)}${g.badge ? `<span class="badge-mini">${esc(g.badge)}</span>` : ""}</div>
+        <div class="s">${esc(g.kategori_name || "без категории")} · ${g.variants.map(v => `${esc(v.variant_name)} ${fmt(v.price)} (${Number(v.kolvo)} шт.)`).join(", ")}
+        ${g.konstruktor ? ` · конструктор: ${g.konstruktor === "osnova" ? "основа" : "дополнение"}` : ""}</div></div>
+        <button class="btn btn-danger btn-xs" type="button" onclick="delTovar(${Number(g.tovar_id)})">Удалить</button></div>`).join("") : `<p class="dim">Каталог пуст</p>`;
+  }
+  async function addTovar(e) {
+    e.preventDefault();
+    try {
+      await api("/tovars", { method: "POST", body: JSON.stringify({
+        kategori_id: Number($("at-kat").value) || null, nazvanie: $("at-name").value.trim(), opisanie: $("at-desc").value.trim(),
+        variant_name: $("at-var").value.trim(), metka: $("at-metka").value.trim(),
+        price: Number($("at-price").value), kolvo: Number($("at-kolvo").value),
+        badge: $("at-badge").value.trim() || null, konstruktor: $("at-konstr").value || null
+      }) });
+      e.target.reset();
+      notify("Товар добавлен");
+      await loadCatalog();
+    } catch (err) { notify(err.message); }
+  }
+  async function delTovar(id) {
+    try { await api(`/tovars/${id}`, { method: "DELETE" }); notify("Товар удалён"); await loadCatalog(); }
+    catch (err) { notify(err.message); }
+  }
 
-    fetchMe();
-    loadCatalog();
-    loadCart();
-  </script>
+  async function loadAdminVoprosy() {
+    const box = $("admin-vopros-list");
+    try {
+      const data = await api("/xzol/admin/voprosy");
+      const rows = data.voprosy || [];
+      box.innerHTML = rows.length ? rows.map(v => `<div class="row"><div><div class="t">${esc(v.vopros)}</div>
+        <div class="s">1) ${esc(v.variant1)} · 2) ${esc(v.variant2)} · верный: ${v.pravilnyi === 0 ? "нет (опрос)" : v.pravilnyi}</div></div>
+        <button class="btn btn-danger btn-xs" type="button" onclick="deleteVopros(${Number(v.id)})">Удалить</button></div>`).join("") : `<p class="dim">Вопросов пока нет</p>`;
+    } catch (err) {
+      box.innerHTML = `<p class="dim">${err.message === "Not Found" ? "Сервер не знает админ-роутов квиза: замените xzol.py на новую версию и перезапустите uvicorn." : esc(err.message)}</p>`;
+    }
+  }
+  async function addVopros(e) {
+    e.preventDefault();
+    try {
+      await api("/xzol/admin/voprosy", { method: "POST", body: JSON.stringify({
+        vopros: $("av-vopros").value.trim(), variant1: $("av-v1").value.trim(), variant2: $("av-v2").value.trim(), pravilnyi: Number($("av-right").value)
+      }) });
+      e.target.reset(); notify("Вопрос добавлен"); loadAdminVoprosy();
+    } catch (err) { notify(err.message); }
+  }
+  async function deleteVopros(id) {
+    try { await api(`/xzol/admin/voprosy/${id}`, { method: "DELETE" }); notify("Вопрос удалён"); loadAdminVoprosy(); }
+    catch (err) { notify(err.message); }
+  }
+
+  /* ===================== юридические окна ===================== */
+  const INFO = {
+    terms: ["Пользовательское соглашение", "<p>Сайт DMA PACK создан в учебных целях как курсовой проект. Регистрируясь, вы соглашаетесь использовать сайт только для ознакомления с его работой.</p><p>Платежи на сайте являются демонстрационными: реальные деньги не списываются, а внутренняя валюта VC не имеет денежной стоимости.</p><p>Администрация вправе изменять каталог, цены и правила без предварительного уведомления.</p>"],
+    rules: ["Правила пользования", "<p>Один пользователь — один аккаунт. Запрещено передавать доступ к аккаунту третьим лицам.</p><p>Запрещено создавать заявки и тикеты с заведомо ложными данными.</p><p>Вопросы и жалобы направляйте через тикет в личном кабинете.</p>"],
+    cookies: ["Политика cookie", "<p>Сайт хранит в браузере (localStorage) только токен входа, чтобы вы оставались в аккаунте. Рекламные и аналитические cookie не используются.</p><p>При выходе из аккаунта токен удаляется.</p>"]
+  };
+  function openInfo(key) {
+    $("info-title").textContent = INFO[key][0];
+    $("info-body").innerHTML = INFO[key][1];
+    openModal("info-modal");
+  }
+
+  /* ===================== анимация ползунков в блоке «Стабильность» ===================== */
+  (function animateToggles() {
+    const tgs = [...document.querySelectorAll(".tg")];
+    if (!tgs.length || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    let i = 0;
+    setInterval(() => { tgs[i % tgs.length].classList.toggle("on"); i++; }, 1400);
+  })();
+
+  /* ===================== запуск ===================== */
+  quizIntro();
+  fetchMe().then(loadCart);
+  loadCatalog();
+  loadStats();
+</script>
 </body>
 </html>
