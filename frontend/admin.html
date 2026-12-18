@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Админ-панель — DMA PACK</title>
+<style>
+  :root { --bg:#07080e; --card:rgba(18,21,34,.9); --line:rgba(255,255,255,.08); --line2:rgba(139,154,255,.55); --ink:#f4f6ff; --dim:#8b93ad;
+    --acc:#5b6cf2; --acc2:#8b9aff; --ok:#4ade80; --bad:#f87171; --warn:#fbbf24; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"Segoe UI",Inter,system-ui,sans-serif; color:var(--ink); line-height:1.5; min-height:100vh; background:var(--bg);
+    background-image:radial-gradient(ellipse 70% 40% at 50% -5%, rgba(91,108,242,.22), transparent 70%); background-attachment:fixed; }
+  a { color:inherit; text-decoration:none; }
+  button,input,select,textarea { font:inherit; color:inherit; }
+  .wrap { max-width:1120px; margin:0 auto; padding:0 20px 60px; }
+  .dim { color:var(--dim); }
+  .topbar { max-width:1120px; margin:12px auto 26px; padding:10px 16px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
+    border-radius:16px; background:rgba(9,11,18,.75); backdrop-filter:blur(14px); border:1px solid var(--line); }
+  .logo { display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.06em; }
+  .logo-mark { width:30px; height:30px; border-radius:9px; display:grid; place-items:center; background:linear-gradient(135deg,var(--acc),var(--acc2)); }
+  .tagline { margin-left:6px; padding:2px 10px; border-radius:999px; font-size:11.5px; font-weight:700; letter-spacing:.04em; background:rgba(91,108,242,.2); border:1px solid var(--line2); color:#dfe4ff; }
+  .right { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  h1 { font-size:34px; font-weight:900; margin-bottom:4px; }
+  .sub { color:var(--dim); font-size:14px; margin-bottom:20px; }
+
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 16px; border-radius:12px; border:1px solid var(--line); background:#141829; font-weight:600; font-size:14px; cursor:pointer; transition:.15s; }
+  .btn:hover:not(:disabled) { border-color:var(--line2); transform:translateY(-1px); }
+  .btn:disabled { opacity:.45; cursor:not-allowed; }
+  .btn-primary { background:linear-gradient(135deg,var(--acc),#7686ff); border-color:rgba(255,255,255,.18); box-shadow:0 8px 24px rgba(91,108,242,.3); }
+  .btn-danger { background:rgba(127,29,29,.25); border-color:rgba(248,113,113,.35); color:#fecaca; }
+  .btn-ok { background:rgba(22,101,52,.25); border-color:rgba(74,222,128,.35); color:#bbf7d0; }
+  .btn-sm { padding:7px 12px; font-size:13px; border-radius:10px; }
+  .btn-xs { padding:5px 10px; font-size:12px; border-radius:9px; }
+  .btn-block { width:100%; }
+
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:22px; box-shadow:0 14px 36px rgba(0,0,0,.4); }
+  .card h3 { font-size:18px; margin-bottom:12px; }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:16px; }
+  .field { display:flex; flex-direction:column; gap:5px; margin-bottom:12px; }
+  .field label { font-size:12px; color:var(--dim); }
+  .field input, .field select, .field textarea, .ta { padding:11px 13px; border-radius:11px; border:1px solid var(--line); background:#080a13; outline:none; width:100%; }
+  .field input:focus, .field select:focus, .field textarea:focus, .ta:focus { border-color:var(--line2); }
+  .ta { min-height:58px; resize:vertical; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; } .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
+  .tab { padding:9px 15px; border-radius:11px; border:1px solid var(--line); background:#0d1020; cursor:pointer; font-size:13.5px; color:var(--dim); display:inline-flex; align-items:center; gap:6px; }
+  .tab.on { background:#1b2036; color:#fff; border-color:var(--line2); }
+  .cnt { min-width:20px; padding:0 7px; border-radius:999px; background:var(--acc); color:#fff; font-size:11px; font-weight:800; line-height:19px; text-align:center; }
+  .cnt.zero { display:none; }
+  .pills { display:flex; gap:6px; margin-bottom:14px; }
+  .pill { padding:6px 14px; border-radius:999px; border:1px solid var(--line); background:#0d1020; cursor:pointer; font-size:13px; color:var(--dim); }
+  .pill.on { background:rgba(91,108,242,.22); color:#fff; border-color:var(--line2); }
+
+  .row { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; padding:13px 15px; border-radius:13px; background:#0b0d18; border:1px solid var(--line); margin-bottom:9px; }
+  .row.col { flex-direction:column; align-items:stretch; gap:10px; }
+  .row .t { font-weight:600; font-size:14px; } .row .s { color:var(--dim); font-size:12.5px; margin-top:3px; }
+  .head { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .acts { display:flex; gap:8px; flex-wrap:wrap; }
+  .chip { display:inline-block; padding:2px 10px; border-radius:999px; font-size:11.5px; font-weight:700; white-space:nowrap; }
+  .chip.novaya, .chip.warn { background:rgba(251,191,36,.15); color:var(--warn); }
+  .chip.v_rabote, .chip.info { background:rgba(91,108,242,.2); color:#c6ccff; }
+  .chip.gotova, .chip.ok { background:rgba(74,222,128,.15); color:var(--ok); }
+  .chip.otklonena, .chip.bad { background:rgba(248,113,113,.15); color:var(--bad); }
+  .badge-mini { display:inline-block; margin-left:6px; padding:1px 8px; border-radius:999px; font-size:10.5px; background:rgba(91,108,242,.25); color:#cfd5ff; }
+  .empty { color:var(--dim); padding:10px 2px; }
+
+  .toolbar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; align-items:center; }
+  .toolbar select, .toolbar input { padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:#080a13; outline:none; }
+  .toolbar input { flex:1; min-width:200px; }
+  .logs-wrap { overflow:auto; max-height:70vh; border:1px solid var(--line); border-radius:14px; }
+  table.logs { width:100%; border-collapse:collapse; font-size:13px; }
+  .logs th { position:sticky; top:0; background:#10132a; text-align:left; padding:10px 12px; font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--dim); }
+  .logs td { padding:9px 12px; border-top:1px solid var(--line); vertical-align:top; }
+  .logs tr:hover td { background:rgba(255,255,255,.025); }
+  .logs .time { white-space:nowrap; color:var(--dim); }
+
+  .gate { max-width:420px; margin:70px auto; }
+  .notice { position:fixed; right:18px; bottom:18px; z-index:99; max-width:380px; padding:12px 16px; border-radius:12px; background:#0f1328; border:1px solid var(--line2);
+    font-size:13px; box-shadow:0 12px 30px rgba(0,0,0,.55); display:none; align-items:center; gap:12px; }
+  .notice.show { display:flex; }
+  @media (max-width:640px) { .row2, .row3 { grid-template-columns:1fr; } h1 { font-size:26px; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="logo" href="index.html">
+    <span class="logo-mark"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg></span>
+    <span>DMA PACK</span><span class="tagline">АДМИН-ПАНЕЛЬ</span>
+  </a>
+  <div class="right">
+    <span id="who" class="dim" style="font-size:13px;"></span>
+    <a class="btn btn-sm" href="index.html">← На сайт</a>
+    <button id="logout-btn" class="btn btn-danger btn-sm" type="button" style="display:none;" onclick="logout()">Выйти</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ===== вход ===== -->
+  <section id="gate" class="card gate" style="display:none;">
+    <h3>Вход в админ-панель</h3>
+    <p id="gate-msg" class="dim" style="font-size:13.5px; margin-bottom:14px;"></p>
+    <form onsubmit="gateLogin(event)">
+      <div class="field"><label>Логин или email</label><input id="g-login" required autocomplete="username" /></div>
+      <div class="field"><label>Пароль</label><input id="g-pass" type="password" required autocomplete="current-password" /></div>
+      <button class="btn btn-primary btn-block" type="submit">Войти</button>
+    </form>
+  </section>
+
+  <!-- ===== панель ===== -->
+  <section id="panel" style="display:none;">
+    <h1>Админ-панель</h1>
+    <p class="sub">Заявки, тикеты, товары, вопросы квиза и журнал действий. Данные обновляются сами каждые 15 секунд.</p>
+
+    <div class="tabs" id="tabs">
+      <button class="tab on" type="button" data-tab="zayavki" onclick="showTab('zayavki')">Заявки <span class="cnt zero" id="cnt-zayavki">0</span></button>
+      <button class="tab" type="button" data-tab="tikety" onclick="showTab('tikety')">Тикеты <span class="cnt zero" id="cnt-tikety">0</span></button>
+      <button class="tab" type="button" data-tab="tovary" onclick="showTab('tovary')">Товары</button>
+      <button class="tab" type="button" data-tab="voprosy" onclick="showTab('voprosy')">Вопросы квиза</button>
+      <button class="tab" type="button" data-tab="logi" onclick="showTab('logi')">Логи</button>
+    </div>
+
+    <!-- заявки -->
+    <div id="p-zayavki" class="card">
+      <div class="pills" id="z-pills"></div>
+      <div id="z-list"></div>
+    </div>
+
+    <!-- тикеты -->
+    <div id="p-tikety" class="card" style="display:none;">
+      <div class="pills" id="t-pills"></div>
+      <div id="t-list"></div>
+    </div>
+
+    <!-- товары -->
+    <div id="p-tovary" style="display:none;">
+      <div class="grid2">
+        <form class="card" onsubmit="addTovar(event)">
+          <h3>Добавить товар</h3>
+          <div class="field"><label>Категория</label><select id="at-kat"></select></div>
+          <div class="row2">
+            <div class="field"><label>Название</label><input id="at-name" maxlength="80" required /></div>
+            <div class="field"><label>Вариант</label><input id="at-var" maxlength="80" required /></div>
+          </div>
+          <div class="field"><label>Описание</label><input id="at-desc" maxlength="200" required /></div>
+          <div class="row3">
+            <div class="field"><label>Метка</label><input id="at-metka" maxlength="80" required /></div>
+            <div class="field"><label>Цена, VC</label><input id="at-price" type="number" min="1" required /></div>
+            <div class="field"><label>Остаток</label><input id="at-kolvo" type="number" min="0" value="10" required /></div>
+          </div>
+          <div class="field"><label>Фото (путь или ссылка, необязательно)</label><input id="at-foto" maxlength="300" placeholder="img/card.jpg" /></div>
+          <div class="row2">
+            <div class="field"><label>Плашка (необязательно)</label><input id="at-badge" maxlength="40" placeholder="Лучшее предложение" /></div>
+            <div class="field"><label>Роль в конструкторе</label>
+              <select id="at-konstr"><option value="">— не участвует —</option><option value="osnova">Основа (DMA-карта)</option><option value="dopolnenie">Дополнение</option></select></div>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Добавить</button>
+        </form>
+        <div class="card">
+          <h3>Товары в каталоге</h3>
+          <div id="tov-list" style="max-height:420px; overflow:auto;"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <h3>Удалённые товары <span class="dim" style="font-weight:400; font-size:13px;">— их можно вернуть в каталог</span></h3>
+        <div id="udal-list"></div>
+      </div>
+    </div>
+
+    <!-- квиз -->
+    <div id="p-voprosy" style="display:none;">
+      <div class="grid2">
+        <form class="card" onsubmit="addVopros(event)">
+          <h3>Добавить вопрос</h3>
+          <div class="field"><label>Вопрос</label><textarea id="av-vopros" rows="2" maxlength="300" required></textarea></div>
+          <div class="field"><label>Вариант 1</label><input id="av-v1" maxlength="120" required /></div>
+          <div class="field"><label>Вариант 2</label><input id="av-v2" maxlength="120" required /></div>
+          <div class="field"><label>Правильный ответ</label>
+            <select id="av-right"><option value="1">Вариант 1</option><option value="2">Вариант 2</option><option value="0">Нет правильного (опрос мнений)</option></select></div>
+          <button class="btn btn-primary btn-block" type="submit">Добавить вопрос</button>
+        </form>
+        <div class="card"><h3>Вопросы квиза</h3><div id="vopros-list" style="max-height:480px; overflow:auto;"></div></div>
+      </div>
+    </div>
+
+    <!-- логи -->
+    <div id="p-logi" class="card" style="display:none;">
+      <div class="toolbar">
+        <select id="log-filter" onchange="changeLogFilter()">
+          <option value="">Все события</option>
+          <option value="vhod">Входы (и ошибки входа)</option>
+          <option value="registratsiya">Регистрации</option>
+          <option value="zakaz">Заказы</option>
+          <option value="popolnenie">Пополнения баланса</option>
+          <option value="zayavka">Заявки</option>
+          <option value="tiket">Тикеты</option>
+          <option value="tovar">Товары</option>
+          <option value="vopros">Квиз</option>
+        </select>
+        <input id="log-search" placeholder="Поиск по пользователю или тексту" oninput="renderLogs()" />
+        <button class="btn btn-sm" type="button" onclick="refreshLogs()">↻ Обновить</button>
+      </div>
+      <p id="log-info" class="dim" style="font-size:12.5px; margin-bottom:10px;"></p>
+      <div class="logs-wrap"><table class="logs"><thead><tr><th>Время</th><th>Пользователь</th><th>Событие</th><th>Подробности</th></tr></thead><tbody id="log-body"></tbody></table></div>
+    </div>
+  </section>
+</main>
+
+<div id="notice" class="notice"><span id="notice-text"></span><button id="notice-act" class="btn btn-xs btn-primary" type="button" style="display:none;"></button></div>
+
+<script>
+  const API = "http://127.0.0.1:8000";
+  const TOKEN_KEY = "dma_token";
+  const STATUS = { novaya: "Новая", v_rabote: "Подтверждена", gotova: "Выполнена", otklonena: "Отклонена" };
+  const ACTIVE_Z = ["novaya", "v_rabote"];
+  const LOG_NAMES = {
+    vhod: "Вход", vhod_oshibka: "Ошибка входа", registratsiya: "Регистрация", zakaz: "Заказ", popolnenie: "Пополнение",
+    zayavka: "Новая заявка", zayavka_status: "Статус заявки", tiket_sozdan: "Тикет создан", tiket_otvet: "Ответ на тикет",
+    tovar_dobavlen: "Товар добавлен", tovar_izmenen: "Товар изменён", tovar_udalen: "Товар удалён", tovar_vosstanovlen: "Товар возвращён",
+    vopros_dobavlen: "Вопрос добавлен", vopros_udalen: "Вопрос удалён"
+  };
+  const TABS = ["zayavki", "tikety", "tovary", "voprosy", "logi"];
+  const state = { me: null, tab: "zayavki", zay: [], tik: [], tov: [], udal: [], vop: [], logs: [], zFilter: "active", tFilter: "open", timer: null };
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmt = (n) => `${Number(n || 0).toLocaleString("ru-RU")} VC`;
+  const fmtDate = (d) => { try { return new Date(d).toLocaleString("ru-RU"); } catch { return ""; } };
+  const getToken = () => localStorage.getItem(TOKEN_KEY);
+  const setToken = (t) => t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY);
+
+  function notify(msg, label, fn) {
+    const box = $("notice"), act = $("notice-act");
+    $("notice-text").textContent = msg;
+    if (label && fn) { act.style.display = ""; act.textContent = label; act.onclick = () => { box.classList.remove("show"); fn(); }; }
+    else { act.style.display = "none"; act.onclick = null; }
+    box.classList.add("show");
+    clearTimeout(box._t);
+    box._t = setTimeout(() => box.classList.remove("show"), label ? 10000 : 3600);
+  }
+
+  async function api(path, opts = {}) {
+    const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+    const token = getToken();
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    let res;
+    try { res = await fetch(`${API}${path}`, { ...opts, headers }); }
+    catch { throw new Error("Сервер недоступен. Запущен ли uvicorn на 127.0.0.1:8000?"); }
+    const raw = await res.text();
+    let data = {};
+    try { data = raw ? JSON.parse(raw) : {}; } catch { data = { raw }; }
+    if (res.status === 401 && token && path !== "/login") { setToken(null); showGate("Сессия истекла. Войдите снова."); }
+    if (!res.ok) {
+      const d = data.detail;
+      throw new Error(Array.isArray(d) ? d.map(x => x.msg).join("; ") : (d || `HTTP ${res.status}`));
+    }
+    return data;
+  }
+
+  /* ===================== вход ===================== */
+  function showGate(msg) {
+    clearInterval(state.timer);
+    $("panel").style.display = "none"; $("gate").style.display = "block";
+    $("gate-msg").textContent = msg || "";
+    $("who").textContent = ""; $("logout-btn").style.display = "none";
+  }
+  async function gateLogin(e) {
+    e.preventDefault();
+    try {
+      const d = await api("/login", { method: "POST", body: JSON.stringify({ login: $("g-login").value.trim(), password: $("g-pass").value }) });
+      if (d.account.role !== "admin") { $("gate-msg").textContent = "Этот аккаунт не администратор."; return; }
+      setToken(d.access_token);
+      await startPanel(d.account);
+    } catch (err) { $("gate-msg").textContent = err.message; }
+  }
+  function logout() { setToken(null); showGate("Вы вышли. Войдите снова."); }
+
+  async function init() {
+    if (!getToken()) return showGate("Войдите под аккаунтом администратора.");
+    try {
+      const me = await api("/me");
+      if (me.role !== "admin") { showGate(`Аккаунт «${me.username}» не администратор. Войдите под админом.`); return; }
+      await startPanel(me);
+    } catch (err) { showGate(err.message); }
+  }
+  async function startPanel(me) {
+    state.me = me;
+    $("gate").style.display = "none"; $("panel").style.display = "block";
+    $("who").textContent = me.username; $("logout-btn").style.display = "";
+    loadKategorii();
+    const fromHash = location.hash.replace("#", "");
+    await showTab(TABS.includes(fromHash) ? fromHash : "zayavki");
+    refreshCounts();
+    clearInterval(state.timer);
+    state.timer = setInterval(autoRefresh, 15000);
+  }
+
+  /* ===================== вкладки и обновление ===================== */
+  async function showTab(name) {
+    state.tab = name;
+    history.replaceState(null, "", "#" + name);
+    TABS.forEach(n => $("p-" + n).style.display = n === name ? "block" : "none");
+    document.querySelectorAll("#tabs .tab").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+    await loadTab(name);
+  }
+  // каждая вкладка при открытии загружает свежие данные: ничего не нужно перезагружать вручную
+  async function loadTab(name) {
+    try {
+      if (name === "zayavki") { await loadZ(); renderZ(); }
+      else if (name === "tikety") { await loadT(); renderT(); }
+      else if (name === "tovary") { await loadTov(); renderTov(); }
+      else if (name === "voprosy") { await loadV(); renderV(); }
+      else if (name === "logi") { await loadL(); renderLogs(); }
+      updateCounts();
+    } catch (err) { notify(err.message); }
+  }
+  async function loadZ() { state.zay = (await api("/zayavki")).zayavki || []; }
+  async function loadT() { state.tik = (await api("/tiketi")).tiketi || []; }
+  async function loadTov() {
+    const [a, b] = await Promise.all([api("/tovars"), api("/tovars/udalennye")]);
+    state.tov = a.items || []; state.udal = b.items || [];
+  }
+  async function loadV() {
+    try { state.vop = (await api("/xzol/admin/voprosy")).voprosy || []; state.vopErr = ""; }
+    catch (err) { state.vop = []; state.vopErr = err.message === "Not Found" ? "Сервер не знает админ-роутов квиза: замените xzol.py на новую версию и перезапустите uvicorn." : err.message; }
+  }
+  async function loadL() {
+    const f = $("log-filter").value;
+    state.logs = (await api(`/logi?limit=300${f ? "&action=" + encodeURIComponent(f) : ""}`)).logi || [];
+  }
+  async function loadKategorii() {
+    try { $("at-kat").innerHTML = ((await api("/kategorii")).items || []).map(k => `<option value="${Number(k.id)}">${esc(k.name)}</option>`).join(""); } catch {}
+  }
+
+  function updateCounts() {
+    const nz = state.zay.filter(z => z.status === "novaya").length;
+    const nt = state.tik.filter(t => t.status !== "zakryt").length;
+    [["zayavki", nz], ["tikety", nt]].forEach(([k, n]) => { const el = $("cnt-" + k); el.textContent = n; el.classList.toggle("zero", n === 0); });
+  }
+  async function refreshCounts() {
+    try { await Promise.all([loadZ(), loadT()]); updateCounts(); } catch {}
+  }
+  const isTyping = () => { const a = document.activeElement; return !!a && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName) && !!a.closest("#panel"); };
+  // перерисовка списка не должна стирать недописанные ответы админа
+  function keepDrafts(render) {
+    const drafts = {};
+    document.querySelectorAll("#p-zayavki textarea, #p-tikety textarea").forEach(t => { if (t.value !== t.defaultValue) drafts[t.id] = t.value; });
+    render();
+    Object.entries(drafts).forEach(([id, v]) => { const t = $(id); if (t) t.value = v; });
+  }
+  async function autoRefresh() {
+    if (document.hidden) return;
+    try {
+      await refreshCounts();
+      if (isTyping()) return;
+      if (state.tab === "zayavki") keepDrafts(renderZ);
+      else if (state.tab === "tikety") keepDrafts(renderT);
+      else if (state.tab === "tovary") { await loadTov(); renderTov(); }
+      else if (state.tab === "logi") { await loadL(); renderLogs(); }
+    } catch {}
+  }
+
+  /* ===================== заявки ===================== */
+  function pills(id, items, current, fn) {
+    $(id).innerHTML = items.map(([k, label]) => `<button type="button" class="pill ${current === k ? "on" : ""}" onclick="${fn}('${k}')">${label}</button>`).join("");
+  }
+  function setZFilter(f) { state.zFilter = f; renderZ(); }
+  function renderZ() {
+    const act = state.zay.filter(z => ACTIVE_Z.includes(z.status)), arc = state.zay.filter(z => !ACTIVE_Z.includes(z.status));
+    pills("z-pills", [["active", `Активные (${act.length})`], ["archive", `Архив (${arc.length})`]], state.zFilter, "setZFilter");
+    const list = state.zFilter === "active" ? act : arc;
+    $("z-list").innerHTML = list.length ? list.map(z => `
+      <div class="row col">
+        <div class="head">
+          <div style="flex:1; min-width:240px;">
+            <div class="t">№${Number(z.id)} · ${z.tip === "komplekt" ? "Комплект" : "Прошивка"} · ${esc(z.username)} <span class="dim" style="font-weight:400;">· ${fmtDate(z.created_at)}</span></div>
+            <div class="s">${esc(z.sostav || "")}</div>
+            <div class="s">Расчёт: ${fmt(z.symma_price)}${z.telegram ? ` · TG: ${esc(z.telegram)}` : ""}${z.discord ? ` · DS: ${esc(z.discord)}` : ""}</div>
+            ${z.adres ? `<div class="s">${esc(z.strana)}, ${esc(z.adres)}</div>` : ""}
+            ${z.kommentarii ? `<div class="s">Комментарий клиента: ${esc(z.kommentarii)}</div>` : ""}
+          </div>
+          <span class="chip ${esc(z.status)}">${esc(STATUS[z.status] || z.status)}</span>
+        </div>
+        <textarea class="ta" id="zr-${Number(z.id)}" maxlength="1000" placeholder="Ответ пользователю (увидит в кабинете, необязательно)">${esc(z.otvet || "")}</textarea>
+        <div class="acts">
+          <button class="btn btn-primary btn-sm" type="button" onclick="setZ(${Number(z.id)}, 'v_rabote')">Подтвердить</button>
+          <button class="btn btn-ok btn-sm" type="button" onclick="setZ(${Number(z.id)}, 'gotova')">Выполнена</button>
+          <button class="btn btn-danger btn-sm" type="button" onclick="setZ(${Number(z.id)}, 'otklonena')">Отклонить</button>
+        </div>
+      </div>`).join("") : `<p class="empty">${state.zFilter === "active" ? "Активных заявок нет" : "Архив пуст"}</p>`;
+  }
+  async function setZ(id, status) {
+    try {
+      await api(`/zayavki/${id}/status`, { method: "PUT", body: JSON.stringify({ status, otvet: $("zr-" + id).value }) });
+      notify(`Заявка №${id}: ${STATUS[status]}${status === "gotova" || status === "otklonena" ? " (перенесена в архив)" : ""}`);
+      await loadZ(); renderZ(); updateCounts();
+    } catch (err) { notify(err.message); }
+  }
+
+  /* ===================== тикеты ===================== */
+  function setTFilter(f) { state.tFilter = f; renderT(); }
+  function renderT() {
+    const open = state.tik.filter(t => t.status !== "zakryt"), closed = state.tik.filter(t => t.status === "zakryt");
+    pills("t-pills", [["open", `Открытые (${open.length})`], ["closed", `Закрытые (${closed.length})`]], state.tFilter, "setTFilter");
+    const list = state.tFilter === "open" ? open : closed;
+    $("t-list").innerHTML = list.length ? list.map(t => `
+      <div class="row col">
+        <div class="head">
+          <div>
+            <div class="t">#${Number(t.id)} · ${esc(t.tema)} <span class="dim" style="font-weight:400;">· ${esc(t.username || "")} · ${fmtDate(t.created_at)}</span></div>
+            <div class="s" style="color:var(--ink);">${esc(t.soobshenie)}</div>
+          </div>
+          <span class="chip ${t.status === "zakryt" ? "ok" : "warn"}">${t.status === "zakryt" ? "Закрыт" : "Открыт"}</span>
+        </div>
+        ${t.otvet ? `<div class="s" style="color:#c6ccff;">Ваш ответ: ${esc(t.otvet)}</div>` : ""}
+        ${t.status !== "zakryt" ? `
+          <textarea class="ta" id="tr-${Number(t.id)}" maxlength="2000" placeholder="Ответ пользователю"></textarea>
+          <div class="acts"><button class="btn btn-primary btn-sm" type="button" onclick="answerTiket(${Number(t.id)})">Ответить и закрыть</button></div>` : ""}
+      </div>`).join("") : `<p class="empty">${state.tFilter === "open" ? "Открытых тикетов нет" : "Закрытых тикетов нет"}</p>`;
+  }
+  async function answerTiket(id) {
+    const text = $("tr-" + id).value.trim();
+    if (!text) return notify("Напишите ответ");
+    try {
+      await api(`/tiketi/${id}/otvet`, { method: "POST", body: JSON.stringify({ otvet: text }) });
+      notify(`Ответ на тикет #${id} отправлен, тикет перенесён в «Закрытые»`);
+      await loadT(); renderT(); updateCounts();
+    } catch (err) { notify(err.message); }
+  }
+
+  /* ===================== товары ===================== */
+  function groupItems(items) {
+    const map = new Map();
+    for (const it of items) {
+      if (!map.has(it.tovar_id)) map.set(it.tovar_id, { ...it, variants: [] });
+      map.get(it.tovar_id).variants.push(it);
+    }
+    return [...map.values()];
+  }
+  function renderTov() {
+    const act = groupItems(state.tov), del = groupItems(state.udal);
+    $("tov-list").innerHTML = act.length ? act.map(g => `
+      <div class="row"><div><div class="t">${esc(g.nazvanie)}${g.badge ? `<span class="badge-mini">${esc(g.badge)}</span>` : ""}</div>
+        <div class="s">${esc(g.kategori_name || "без категории")} · ${g.variants.map(v => `${esc(v.variant_name)} ${fmt(v.price)} (${Number(v.kolvo)} шт.)`).join(", ")}${g.konstruktor ? ` · конструктор: ${g.konstruktor === "osnova" ? "основа" : "дополнение"}` : ""}</div></div>
+        <button class="btn btn-danger btn-xs" type="button" onclick="delTovar(${Number(g.tovar_id)})">Удалить</button></div>`).join("") : `<p class="empty">Каталог пуст</p>`;
+    $("udal-list").innerHTML = del.length ? del.map(g => `
+      <div class="row"><div><div class="t">${esc(g.nazvanie)}</div>
+        <div class="s">${esc(g.kategori_name || "без категории")} · ${g.variants.map(v => `${esc(v.variant_name)} ${fmt(v.price)}`).join(", ")}</div></div>
+        <button class="btn btn-ok btn-xs" type="button" onclick="restoreTovar(${Number(g.tovar_id)})">↩ Вернуть</button></div>`).join("") : `<p class="empty">Удалённых товаров нет</p>`;
+  }
+  async function addTovar(e) {
+    e.preventDefault();
+    try {
+      await api("/tovars", { method: "POST", body: JSON.stringify({
+        kategori_id: Number($("at-kat").value) || null, nazvanie: $("at-name").value.trim(), opisanie: $("at-desc").value.trim(),
+        variant_name: $("at-var").value.trim(), metka: $("at-metka").value.trim(),
+        price: Number($("at-price").value), kolvo: Number($("at-kolvo").value),
+        badge: $("at-badge").value.trim() || null, konstruktor: $("at-konstr").value || null, foto: $("at-foto").value.trim() || null
+      }) });
+      e.target.reset();
+      notify("Товар добавлен");
+      await loadTov(); renderTov();
+    } catch (err) { notify(err.message); }
+  }
+  async function delTovar(id) {
+    const g = groupItems(state.tov).find(x => x.tovar_id === id);
+    try {
+      await api(`/tovars/${id}`, { method: "DELETE" });
+      await loadTov(); renderTov();
+      notify(`Товар «${g ? g.nazvanie : "№" + id}» удалён`, "↩ Вернуть", () => restoreTovar(id));
+    } catch (err) { notify(err.message); }
+  }
+  async function restoreTovar(id) {
+    try {
+      await api(`/tovars/${id}/vosstanovit`, { method: "POST" });
+      notify("Товар возвращён в каталог");
+      await loadTov(); renderTov();
+    } catch (err) { notify(err.message); }
+  }
+
+  /* ===================== квиз ===================== */
+  function renderV() {
+    $("vopros-list").innerHTML = state.vopErr ? `<p class="empty">${esc(state.vopErr)}</p>`
+      : state.vop.length ? state.vop.map(v => `<div class="row"><div><div class="t">${esc(v.vopros)}</div>
+        <div class="s">1) ${esc(v.variant1)} · 2) ${esc(v.variant2)} · верный: ${v.pravilnyi === 0 ? "нет (опрос)" : v.pravilnyi}</div></div>
+        <button class="btn btn-danger btn-xs" type="button" onclick="deleteVopros(${Number(v.id)})">Удалить</button></div>`).join("") : `<p class="empty">Вопросов пока нет</p>`;
+  }
+  async function addVopros(e) {
+    e.preventDefault();
+    try {
+      await api("/xzol/admin/voprosy", { method: "POST", body: JSON.stringify({
+        vopros: $("av-vopros").value.trim(), variant1: $("av-v1").value.trim(), variant2: $("av-v2").value.trim(), pravilnyi: Number($("av-right").value)
+      }) });
+      e.target.reset(); notify("Вопрос добавлен"); await loadV(); renderV();
+    } catch (err) { notify(err.message); }
+  }
+  async function deleteVopros(id) {
+    try { await api(`/xzol/admin/voprosy/${id}`, { method: "DELETE" }); notify("Вопрос удалён"); await loadV(); renderV(); }
+    catch (err) { notify(err.message); }
+  }
+
+  /* ===================== логи ===================== */
+  function logClass(a) {
+    if (a === "vhod_oshibka" || a.endsWith("_udalen")) return "bad";
+    if (a === "zakaz" || a === "popolnenie" || a === "tovar_vosstanovlen") return "ok";
+    if (a.startsWith("zayavka") || a.startsWith("tiket")) return "warn";
+    return "info";
+  }
+  function renderLogs() {
+    const q = $("log-search").value.trim().toLowerCase();
+    const rows = state.logs.filter(l => !q || `${l.username || ""} ${l.details || ""} ${LOG_NAMES[l.action] || l.action}`.toLowerCase().includes(q));
+    $("log-info").textContent = `Показано ${rows.length} из ${state.logs.length} последних событий (новые сверху)`;
+    $("log-body").innerHTML = rows.length ? rows.map(l => `<tr>
+      <td class="time">${fmtDate(l.created_at)}</td>
+      <td>${l.username ? esc(l.username) : '<span class="dim">гость</span>'}</td>
+      <td><span class="chip ${logClass(l.action)}">${esc(LOG_NAMES[l.action] || l.action)}</span></td>
+      <td>${esc(l.details)}</td></tr>`).join("") : `<tr><td colspan="4" class="empty">Событий нет</td></tr>`;
+  }
+  async function changeLogFilter() { await loadTab("logi"); }
+  async function refreshLogs() { await loadTab("logi"); notify("Журнал обновлён"); }
+
+  init();
+</script>
+</body>
+</html>
